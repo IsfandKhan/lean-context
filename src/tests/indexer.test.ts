@@ -1,0 +1,112 @@
+import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test from "node:test";
+import { openDatabase } from "../storage/database.js";
+import { detectRepository } from "../git/repository.js";
+import { indexRepository } from "../indexer/index-repository.js";
+import { createAliasFixtureRepository, createFixtureRepository, removeFixtureRepository } from "./fixtures.js";
+
+test("indexes TypeScript symbols, imports, inheritance, and calls", () => {
+  const repositoryRoot = createFixtureRepository();
+  const databaseDirectory = mkdtempSync(join(tmpdir(), "lean-context-index-"));
+  try {
+    const db = openDatabase(join(databaseDirectory, "index.db"));
+    const result = indexRepository(db, detectRepository(repositoryRoot));
+    assert.equal(result.files, 3);
+    assert.ok(result.symbols >= 7);
+    assert.ok(result.relationships >= 3);
+
+    const symbols = db.prepare("SELECT stable_key, exported FROM symbols ORDER BY stable_key").all() as Array<{ stable_key: string; exported: number }>;
+    assert.ok(symbols.some((symbol) => symbol.stable_key === "src/payment.service.ts::PaymentService.capture"));
+    assert.ok(symbols.some((symbol) => symbol.stable_key === "src/invoice.service.ts::InvoiceService" && symbol.exported === 1));
+
+    const edges = db.prepare(`
+      SELECT r.kind, source.stable_key AS source, target.stable_key AS target
+      FROM relationships r
+      JOIN symbols source ON source.id = r.from_symbol_id
+      JOIN symbols target ON target.id = r.to_symbol_id
+    `).all() as Array<{ kind: string; source: string; target: string }>;
+    assert.ok(edges.some((edge) => edge.kind === "calls" && edge.source.endsWith("InvoiceService.approve") && edge.target.endsWith("PaymentService.capture")));
+    assert.ok(edges.some((edge) => edge.kind === "implements" && edge.source.endsWith("InvoiceService") && edge.target.endsWith("Approver")));
+    assert.ok(edges.some((edge) => edge.kind === "imports" && edge.target.endsWith("PaymentService")));
+
+    const ftsResults = db.prepare("SELECT stable_key FROM symbol_search WHERE symbol_search MATCH ?").all("capture") as Array<{ stable_key: string }>;
+    assert.ok(ftsResults.some((row) => row.stable_key === "src/payment.service.ts::PaymentService.capture"));
+    db.close();
+  } finally {
+    removeFixtureRepository(repositoryRoot);
+    rmSync(databaseDirectory, { recursive: true, force: true });
+  }
+});
+
+test("reindex replaces current repository state instead of duplicating it", () => {
+  const repositoryRoot = createFixtureRepository();
+  const databaseDirectory = mkdtempSync(join(tmpdir(), "lean-context-reindex-"));
+  try {
+    const db = openDatabase(join(databaseDirectory, "index.db"));
+    const repository = detectRepository(repositoryRoot);
+    const first = indexRepository(db, repository);
+    const second = indexRepository(db, repository);
+    assert.equal(first.files, second.files);
+    const counts = db.prepare("SELECT COUNT(*) AS files FROM files").get() as { files: number };
+    assert.equal(counts.files, 3);
+    db.close();
+  } finally {
+    removeFixtureRepository(repositoryRoot);
+    rmSync(databaseDirectory, { recursive: true, force: true });
+  }
+});
+
+test("uses tsconfig path aliases for imports, inheritance, and calls", () => {
+  const repositoryRoot = createAliasFixtureRepository();
+  const databaseDirectory = mkdtempSync(join(tmpdir(), "lean-context-alias-index-"));
+  try {
+    const db = openDatabase(join(databaseDirectory, "index.db"));
+    indexRepository(db, detectRepository(repositoryRoot));
+    const edges = db.prepare(`
+      SELECT r.kind, source.stable_key AS source, target.stable_key AS target
+      FROM relationships r
+      JOIN symbols source ON source.id = r.from_symbol_id
+      JOIN symbols target ON target.id = r.to_symbol_id
+    `).all() as Array<{ kind: string; source: string; target: string }>;
+    assert.ok(edges.some((edge) => edge.kind === "imports" && edge.source.endsWith("AuthService") && edge.target.endsWith("BaseService")));
+    assert.ok(edges.some((edge) => edge.kind === "extends" && edge.source.endsWith("AuthService") && edge.target.endsWith("BaseService")));
+    assert.ok(edges.some((edge) => edge.kind === "calls" && edge.source.endsWith("AuthService.login") && edge.target.endsWith("PaymentService.capture")));
+    db.close();
+  } finally {
+    removeFixtureRepository(repositoryRoot);
+    rmSync(databaseDirectory, { recursive: true, force: true });
+  }
+});
+
+test("stable keys survive line shifts and distinguish same names in different files", () => {
+  const repositoryRoot = createAliasFixtureRepository();
+  const databaseDirectory = mkdtempSync(join(tmpdir(), "lean-context-stable-index-"));
+  try {
+    const db = openDatabase(join(databaseDirectory, "index.db"));
+    const repository = detectRepository(repositoryRoot);
+    indexRepository(db, repository);
+    const before = stableKeys(db);
+    assert.ok(before.includes("src/one/token.ts::generateToken"));
+    assert.ok(before.includes("src/two/token.ts::generateToken"));
+    assert.notEqual(before.indexOf("src/one/token.ts::generateToken"), before.indexOf("src/two/token.ts::generateToken"));
+
+    const paymentPath = join(repositoryRoot, "src/modules/payment.service.ts");
+    writeFileSync(paymentPath, `\n\nexport class PaymentService {\n  pending(): boolean { return false; }\n  capture(): boolean { return true; }\n}\n`);
+    indexRepository(db, detectRepository(repositoryRoot));
+    const afterShift = stableKeys(db);
+    assert.ok(afterShift.includes("src/modules/payment.service.ts::PaymentService.capture"));
+    indexRepository(db, detectRepository(repositoryRoot));
+    assert.deepEqual(stableKeys(db), afterShift);
+    db.close();
+  } finally {
+    removeFixtureRepository(repositoryRoot);
+    rmSync(databaseDirectory, { recursive: true, force: true });
+  }
+});
+
+function stableKeys(db: ReturnType<typeof openDatabase>): string[] {
+  return (db.prepare("SELECT stable_key FROM symbols ORDER BY stable_key").all() as Array<{ stable_key: string }>).map((row) => row.stable_key);
+}
