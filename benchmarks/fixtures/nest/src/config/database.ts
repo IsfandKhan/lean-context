@@ -1,1 +1,3 @@
-export function createDatabaseClient() { return { driver: "postgres" }; }
+export function createDatabaseClient() {
+  return { driver: 'postgres' };
+}

@@ -8,5 +8,5 @@ export const LIMITS = {
   graphNeighbors: 8,
   structuralDepth: 2,
   structuralNeighbors: 6,
-  relatedNeighbors: 4
+  relatedNeighbors: 4,
 } as const;

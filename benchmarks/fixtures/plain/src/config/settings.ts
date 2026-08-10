@@ -1,1 +1,4 @@
-export const databaseUrl = "postgres://local"; export function loadSettings() { return { databaseUrl }; }
+export const databaseUrl = 'postgres://local';
+export function loadSettings() {
+  return { databaseUrl };
+}

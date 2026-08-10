@@ -1,1 +1,5 @@
-export class BaseWorkflow { run() { return "base"; } }
+export class BaseWorkflow {
+  run() {
+    return 'base';
+  }
+}

@@ -17,6 +17,7 @@
     "benchmark": "pnpm build && node dist/experiments/run-benchmark.js"
   },
   "devDependencies": {
+    "@trivago/prettier-plugin-sort-imports": "^6.0.2",
     "@types/node": "^24.0.0",
     "typescript": "^5.9.0"
   },

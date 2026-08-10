@@ -1,6 +1,6 @@
 Since both **Codex and Claude Code support MCP**, we can build one local service and connect both VS Code extensions to it. Claude Code explicitly supports project/user-scoped MCP servers, and Codex’s IDE workflow shares MCP configuration with its local tooling. ([Claude Platform Docs][1])
 
-The important constraint is that we **cannot reliably intercept and rewrite every internal prompt** the VS Code extensions send to OpenAI/Anthropic. So the system should instead make the agents *choose cheaper context retrieval paths* before they start reading large parts of the repository.
+The important constraint is that we **cannot reliably intercept and rewrite every internal prompt** the VS Code extensions send to OpenAI/Anthropic. So the system should instead make the agents _choose cheaper context retrieval paths_ before they start reading large parts of the repository.
 
 ## Architecture I would build
 
@@ -667,9 +667,9 @@ We can abstract it:
 
 ```ts
 interface LanguageIndexer {
-    parseFile(): ParsedFile;
-    symbols(): Symbol[];
-    dependencies(): Dependency[];
+  parseFile(): ParsedFile;
+  symbols(): Symbol[];
+  dependencies(): Dependency[];
 }
 ```
 
@@ -1137,7 +1137,7 @@ And I think **that is the product**.
 
 For the next design step, I would define the exact **SQLite schema + MCP tool contracts + indexing algorithm** before we write any code. That will tell us whether the architecture actually works rather than jumping straight into implementation. ([Claude Platform Docs][1])
 
-[1]: https://docs.anthropic.com/id/docs/claude-code/mcp?utm_source=chatgpt.com "Hubungkan Claude Code ke alat melalui MCP - Anthropic"
-[2]: https://docs.anthropic.com/zh-CN/docs/claude-code/memory?utm_source=chatgpt.com "管理 Claude 的内存 - Anthropic"
-[3]: https://community.openai.com/t/connect-codex-to-openai-developer-docs-via-mcp/1371352?utm_source=chatgpt.com "Connect Codex to OpenAI Developer Docs via MCP - Codex CLI - OpenAI Developer Community"
-[4]: https://docs.anthropic.com/en/docs/claude-code/llm-gateway?utm_source=chatgpt.com "LLM gateway configuration - Anthropic"
+[1]: https://docs.anthropic.com/id/docs/claude-code/mcp?utm_source=chatgpt.com 'Hubungkan Claude Code ke alat melalui MCP - Anthropic'
+[2]: https://docs.anthropic.com/zh-CN/docs/claude-code/memory?utm_source=chatgpt.com '管理 Claude 的内存 - Anthropic'
+[3]: https://community.openai.com/t/connect-codex-to-openai-developer-docs-via-mcp/1371352?utm_source=chatgpt.com 'Connect Codex to OpenAI Developer Docs via MCP - Codex CLI - OpenAI Developer Community'
+[4]: https://docs.anthropic.com/en/docs/claude-code/llm-gateway?utm_source=chatgpt.com 'LLM gateway configuration - Anthropic'

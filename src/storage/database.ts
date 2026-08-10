@@ -1,13 +1,13 @@
-import { DatabaseSync } from "node:sqlite";
-import { mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 export const SCHEMA_VERSION = 1;
 
 export function openDatabase(databasePath: string): DatabaseSync {
   mkdirSync(dirname(databasePath), { recursive: true });
   const db = new DatabaseSync(databasePath);
-  db.exec("PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;");
+  db.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
   migrate(db);
   return db;
 }
@@ -19,7 +19,7 @@ export function migrate(db: DatabaseSync): void {
       applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
   `);
-  const applied = db.prepare("SELECT 1 FROM schema_migrations WHERE version = ?").get(SCHEMA_VERSION);
+  const applied = db.prepare('SELECT 1 FROM schema_migrations WHERE version = ?').get(SCHEMA_VERSION);
   if (applied) return;
 
   db.exec(`
@@ -90,5 +90,5 @@ export function migrate(db: DatabaseSync): void {
       stable_key, name, signature, summary, repo_path UNINDEXED, repository_id UNINDEXED
     );
   `);
-  db.prepare("INSERT INTO schema_migrations(version) VALUES (?)").run(SCHEMA_VERSION);
+  db.prepare('INSERT INTO schema_migrations(version) VALUES (?)').run(SCHEMA_VERSION);
 }

@@ -1,16 +1,8 @@
-export type Language = "typescript" | "javascript";
+export type Language = 'typescript' | 'javascript';
 
-export type SymbolKind =
-  | "module"
-  | "class"
-  | "function"
-  | "method"
-  | "interface"
-  | "type"
-  | "enum"
-  | "variable";
+export type SymbolKind = 'module' | 'class' | 'function' | 'method' | 'interface' | 'type' | 'enum' | 'variable';
 
-export type RelationshipKind = "imports" | "exports" | "extends" | "implements" | "calls";
+export type RelationshipKind = 'imports' | 'exports' | 'extends' | 'implements' | 'calls';
 
 export interface RepositoryInfo {
   rootPath: string;

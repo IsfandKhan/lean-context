@@ -1,8 +1,10 @@
-import { createHash } from "node:crypto";
-import ts from "typescript";
-import type { FileExtraction, IndexedRelationship, IndexedSymbol, RelationshipKind, SymbolKind } from "../core/types.js";
-import { readSource, repositoryPath, sourceLanguage } from "./files.js";
-import { discoverTypeScriptProjects } from "./projects.js";
+import { createHash } from 'node:crypto';
+
+import ts from 'typescript';
+
+import type { FileExtraction, IndexedRelationship, IndexedSymbol, RelationshipKind, SymbolKind } from '../core/types.js';
+import { readSource, repositoryPath, sourceLanguage } from './files.js';
+import { discoverTypeScriptProjects } from './projects.js';
 
 interface SymbolRecord extends IndexedSymbol {
   filePath: string;
@@ -38,17 +40,17 @@ export function extractTypeScriptProject(rootPath: string, sourcePaths: string[]
       file: {
         path: repositoryPath(rootPath, sourcePath),
         language: sourceLanguage(sourcePath),
-        contentHash: createHash("sha256").update(source).digest("hex"),
-        tokenCount: estimateTokens(source)
+        contentHash: createHash('sha256').update(source).digest('hex'),
+        tokenCount: estimateTokens(source),
       },
       symbols: [],
-      relationships: []
+      relationships: [],
     });
   }
   for (const record of records) byFile.get(record.filePath)?.symbols.push(stripRecord(record));
 
   for (const relationship of allRelationships) {
-    const sourcePath = relationship.fromStableKey.split("::", 1)[0];
+    const sourcePath = relationship.fromStableKey.split('::', 1)[0];
     const fullPath = sourcePaths.find((candidate) => repositoryPath(rootPath, candidate) === sourcePath);
     if (fullPath) byFile.get(fullPath)?.relationships.push(relationship);
   }
@@ -62,13 +64,13 @@ function moduleRecord(sourceFile: ts.SourceFile, sourcePath: string, rootPath: s
     filePath: sourcePath,
     declaration: sourceFile,
     stableKey: `${repoPath}::<module>`,
-    name: "<module>",
-    kind: "module",
+    name: '<module>',
+    kind: 'module',
     startLine: 1,
     endLine: lineCount,
     signature: repoPath,
     summary: `module ${repoPath}`,
-    exported: false
+    exported: false,
   };
 }
 
@@ -78,7 +80,7 @@ function visitDeclarations(
   rootPath: string,
   records: SymbolRecord[],
   byCompilerSymbol: Map<ts.Symbol, SymbolRecord>,
-  checker: ts.TypeChecker
+  checker: ts.TypeChecker,
 ): void {
   const kind = symbolKind(node);
   if (kind) {
@@ -91,14 +93,14 @@ function visitDeclarations(
       const record: SymbolRecord = {
         filePath: sourcePath,
         declaration: node as ts.Declaration,
-        stableKey: "",
+        stableKey: '',
         name,
         kind,
         startLine: lineMap.line + 1,
         endLine: endLineMap.line + 1,
         signature: compact(node.getText(sourceFile)),
         summary: deterministicSummary(node, qualifiedName, kind),
-        exported: isExported(node)
+        exported: isExported(node),
       };
       const compilerSymbol = symbolForDeclaration(node, checker);
       const existing = compilerSymbol ? byCompilerSymbol.get(compilerSymbol) : undefined;
@@ -128,7 +130,10 @@ function assignStableKeys(records: SymbolRecord[], rootPath: string): void {
       continue;
     }
     for (const record of group) {
-      const discriminator = createHash("sha256").update(`${record.kind}\u0000${record.signature}\u0000${semanticDiscriminatorContext(record.declaration)}`).digest("hex").slice(0, 10);
+      const discriminator = createHash('sha256')
+        .update(`${record.kind}\u0000${record.signature}\u0000${semanticDiscriminatorContext(record.declaration)}`)
+        .digest('hex')
+        .slice(0, 10);
       record.stableKey = `${base}#${discriminator}`;
     }
   }
@@ -137,27 +142,39 @@ function assignStableKeys(records: SymbolRecord[], rootPath: string): void {
 function semanticDiscriminatorContext(node: ts.Node): string {
   let current: ts.Node | undefined = node.parent;
   while (current) {
-    if (ts.isForStatement(current) || ts.isForInStatement(current) || ts.isForOfStatement(current) || ts.isBlock(current)) return compact(current.getText(current.getSourceFile()));
+    if (ts.isForStatement(current) || ts.isForInStatement(current) || ts.isForOfStatement(current) || ts.isBlock(current))
+      return compact(current.getText(current.getSourceFile()));
     current = current.parent;
   }
   return compact(node.getSourceFile().getText());
 }
 
 function hasImplementation(node: ts.Node): boolean {
-  return (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)) && Boolean(node.body);
+  return (
+    (ts.isFunctionDeclaration(node) ||
+      ts.isMethodDeclaration(node) ||
+      ts.isFunctionExpression(node) ||
+      ts.isArrowFunction(node)) &&
+    Boolean(node.body)
+  );
 }
 
 function extractRelationships(
   program: ts.Program,
   checker: ts.TypeChecker,
   records: SymbolRecord[],
-  byCompilerSymbol: Map<ts.Symbol, SymbolRecord>
+  byCompilerSymbol: Map<ts.Symbol, SymbolRecord>,
 ): IndexedRelationship[] {
   const recordByDeclaration = new Map<ts.Node, SymbolRecord>();
   for (const record of records) recordByDeclaration.set(record.declaration, record);
   const seen = new Set<string>();
   const result: IndexedRelationship[] = [];
-  const add = (from: SymbolRecord | undefined, target: ts.Symbol | undefined, kind: RelationshipKind, confidence: number): void => {
+  const add = (
+    from: SymbolRecord | undefined,
+    target: ts.Symbol | undefined,
+    kind: RelationshipKind,
+    confidence: number,
+  ): void => {
     const resolvedTarget = target ? unalias(target, checker) : undefined;
     const to = resolvedTarget ? byCompilerSymbol.get(resolvedTarget) : undefined;
     if (!from || !to || from.stableKey === to.stableKey) return;
@@ -170,26 +187,27 @@ function extractRelationships(
 
   for (const sourceFile of program.getSourceFiles()) {
     if (sourceFile.isDeclarationFile) continue;
-    const module = records.find((record) => record.filePath === sourceFile.fileName && record.kind === "module");
+    const module = records.find((record) => record.filePath === sourceFile.fileName && record.kind === 'module');
     const ownerAt = (node: ts.Node): SymbolRecord | undefined => {
       let current: ts.Node | undefined = node;
       while (current) {
         const record = recordByDeclaration.get(current);
         // Calls in a variable initializer belong to their enclosing executable
         // declaration, not a temporary data holder.
-        if (record && record.kind !== "variable") return record;
+        if (record && record.kind !== 'variable') return record;
         current = current.parent;
       }
       return undefined;
     };
     const visit = (node: ts.Node): void => {
       const owner = ownerAt(node);
-      if (ts.isCallExpression(node)) add(owner, checker.getSymbolAtLocation(node.expression), "calls", 0.95);
+      if (ts.isCallExpression(node)) add(owner, checker.getSymbolAtLocation(node.expression), 'calls', 0.95);
       if ((ts.isExpressionWithTypeArguments(node) || ts.isHeritageClause(node)) && owner) {
         // Individual expression-with-type-arguments nodes are the reliable heritage targets.
         if (ts.isExpressionWithTypeArguments(node)) {
           const clause = node.parent;
-          const kind: RelationshipKind = ts.isHeritageClause(clause) && clause.token === ts.SyntaxKind.ExtendsKeyword ? "extends" : "implements";
+          const kind: RelationshipKind =
+            ts.isHeritageClause(clause) && clause.token === ts.SyntaxKind.ExtendsKeyword ? 'extends' : 'implements';
           add(owner, checker.getSymbolAtLocation(node.expression), kind, 1);
         }
       }
@@ -199,7 +217,7 @@ function extractRelationships(
 
     for (const importDeclaration of sourceFile.statements.filter(ts.isImportDeclaration)) {
       const targets = importedSymbols(importDeclaration, checker);
-      for (const target of targets) add(module, target, "imports", 0.9);
+      for (const target of targets) add(module, target, 'imports', 0.9);
     }
   }
   return result;
@@ -227,13 +245,13 @@ function importedSymbols(declaration: ts.ImportDeclaration, checker: ts.TypeChec
 }
 
 function symbolKind(node: ts.Node): SymbolKind | undefined {
-  if (ts.isClassDeclaration(node) || ts.isClassExpression(node)) return "class";
-  if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)) return "function";
-  if (ts.isMethodDeclaration(node) || ts.isMethodSignature(node)) return "method";
-  if (ts.isInterfaceDeclaration(node)) return "interface";
-  if (ts.isTypeAliasDeclaration(node)) return "type";
-  if (ts.isEnumDeclaration(node)) return "enum";
-  if (ts.isVariableDeclaration(node)) return "variable";
+  if (ts.isClassDeclaration(node) || ts.isClassExpression(node)) return 'class';
+  if (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)) return 'function';
+  if (ts.isMethodDeclaration(node) || ts.isMethodSignature(node)) return 'method';
+  if (ts.isInterfaceDeclaration(node)) return 'interface';
+  if (ts.isTypeAliasDeclaration(node)) return 'type';
+  if (ts.isEnumDeclaration(node)) return 'enum';
+  if (ts.isVariableDeclaration(node)) return 'variable';
   return undefined;
 }
 
@@ -245,7 +263,10 @@ function declarationName(node: ts.Node): string | undefined {
 
 function qualifyName(node: ts.Node, ownName: string): string {
   const parent = node.parent;
-  if ((ts.isMethodDeclaration(node) || ts.isMethodSignature(node)) && (ts.isClassDeclaration(parent) || ts.isInterfaceDeclaration(parent))) {
+  if (
+    (ts.isMethodDeclaration(node) || ts.isMethodSignature(node)) &&
+    (ts.isClassDeclaration(parent) || ts.isInterfaceDeclaration(parent))
+  ) {
     const parentName = declarationName(parent);
     return parentName ? `${parentName}.${ownName}` : ownName;
   }
@@ -263,7 +284,13 @@ function qualifyName(node: ts.Node, ownName: string): string {
 function enclosingNamedScope(node: ts.Node | undefined): string | undefined {
   let current = node;
   while (current) {
-    if (ts.isFunctionDeclaration(current) || ts.isMethodDeclaration(current) || ts.isMethodSignature(current) || ts.isClassDeclaration(current) || ts.isInterfaceDeclaration(current)) {
+    if (
+      ts.isFunctionDeclaration(current) ||
+      ts.isMethodDeclaration(current) ||
+      ts.isMethodSignature(current) ||
+      ts.isClassDeclaration(current) ||
+      ts.isInterfaceDeclaration(current)
+    ) {
       const name = declarationName(current);
       if (name) return qualifyName(current, name);
     }
@@ -304,12 +331,16 @@ function isExported(node: ts.Node): boolean {
 }
 
 function deterministicSummary(node: ts.Node, qualifiedName: string, kind: SymbolKind): string {
-  const children = node.getChildren().filter(ts.isIdentifier).map((child) => child.text).slice(0, 8);
-  return `${kind} ${qualifiedName}${children.length ? ` (${children.join(", ")})` : ""}`;
+  const children = node
+    .getChildren()
+    .filter(ts.isIdentifier)
+    .map((child) => child.text)
+    .slice(0, 8);
+  return `${kind} ${qualifiedName}${children.length ? ` (${children.join(', ')})` : ''}`;
 }
 
 function compact(value: string): string {
-  return value.replace(/\s+/g, " ").trim().slice(0, 500);
+  return value.replace(/\s+/g, ' ').trim().slice(0, 500);
 }
 
 function stripRecord(record: SymbolRecord): IndexedSymbol {

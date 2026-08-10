@@ -1,7 +1,9 @@
-import { readdirSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
-import ts from "typescript";
-import { discoverSourceFiles } from "./files.js";
+import { readdirSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+
+import ts from 'typescript';
+
+import { discoverSourceFiles } from './files.js';
 
 export interface TypeScriptProject {
   configPath: string | null;
@@ -9,8 +11,8 @@ export interface TypeScriptProject {
   options: ts.CompilerOptions;
 }
 
-const CONFIG_NAMES = new Set(["tsconfig.json", "jsconfig.json"]);
-const IGNORED_DIRECTORIES = new Set([".git", "node_modules", "dist", "build", "coverage", ".next", ".turbo"]);
+const CONFIG_NAMES = new Set(['tsconfig.json', 'jsconfig.json']);
+const IGNORED_DIRECTORIES = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo']);
 
 /**
  * Selects the nearest parsed TypeScript/JavaScript project config for each source
@@ -23,11 +25,14 @@ export function discoverTypeScriptProjects(rootPath: string, sourcePaths = disco
     .filter((entry): entry is { configPath: string; parsed: ts.ParsedCommandLine } => Boolean(entry.parsed));
 
   const assignments = new Map<string, { configPath: string; options: ts.CompilerOptions }>();
-  for (const entry of parsed.sort((a, b) => dirname(b.configPath).length - dirname(a.configPath).length || a.configPath.localeCompare(b.configPath))) {
+  for (const entry of parsed.sort(
+    (a, b) => dirname(b.configPath).length - dirname(a.configPath).length || a.configPath.localeCompare(b.configPath),
+  )) {
     const configuredPaths = new Set(entry.parsed.fileNames.map((fileName) => resolve(fileName)));
     for (const sourcePath of sourcePaths) {
       const normalized = resolve(sourcePath);
-      if (!assignments.has(normalized) && configuredPaths.has(normalized)) assignments.set(normalized, { configPath: entry.configPath, options: entry.parsed.options });
+      if (!assignments.has(normalized) && configuredPaths.has(normalized))
+        assignments.set(normalized, { configPath: entry.configPath, options: entry.parsed.options });
     }
   }
 
@@ -35,11 +40,11 @@ export function discoverTypeScriptProjects(rootPath: string, sourcePaths = disco
   for (const sourcePath of sourcePaths) {
     const normalized = resolve(sourcePath);
     const assignment = assignments.get(normalized);
-    const key = assignment?.configPath ?? "<fallback>";
+    const key = assignment?.configPath ?? '<fallback>';
     const project = projects.get(key) ?? {
       configPath: assignment?.configPath ?? null,
       sourcePaths: [],
-      options: assignment?.options ?? fallbackCompilerOptions()
+      options: assignment?.options ?? fallbackCompilerOptions(),
     };
     project.sourcePaths.push(normalized);
     projects.set(key, project);
@@ -49,7 +54,7 @@ export function discoverTypeScriptProjects(rootPath: string, sourcePaths = disco
 
 const configHost: ts.ParseConfigFileHost = {
   ...ts.sys,
-  onUnRecoverableConfigFileDiagnostic: () => undefined
+  onUnRecoverableConfigFileDiagnostic: () => undefined,
 };
 
 function discoverConfigPaths(rootPath: string): string[] {
@@ -73,6 +78,6 @@ function fallbackCompilerOptions(): ts.CompilerOptions {
     module: ts.ModuleKind.NodeNext,
     moduleResolution: ts.ModuleResolutionKind.NodeNext,
     noEmit: true,
-    skipLibCheck: true
+    skipLibCheck: true,
   };
 }

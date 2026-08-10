@@ -1,25 +1,166 @@
 {
-  "version": "retrieval-v1", "fixture_revision": "phase-c-fixtures-v1",
+  "version": "retrieval-v1",
+  "fixture_revision": "phase-c-fixtures-v1",
   "cases": [
-    {"id":"n01","fixture":"nest","category":"authentication","query":"where is authentication login performed","required":["src/auth/auth.service.ts::AuthService.login"],"alternatives":["src/auth/auth.controller.ts::AuthController.login"]},
-    {"id":"n02","fixture":"nest","category":"refresh-token lifecycle","query":"where is refresh token rotation implemented","required":["src/auth/auth.service.ts::AuthService.refreshAccessToken"],"alternatives":["src/auth/auth.controller.ts::AuthController.refresh"]},
-    {"id":"n03","fixture":"nest","category":"authorization/tenant isolation","query":"where is tenant isolation enforced","required":["src/common/tenant.guard.ts::TenantGuard.enforceTenant"],"alternatives":[]},
-    {"id":"n04","fixture":"nest","category":"database ownership","query":"which service writes users to database","required":["src/users/users.repository.ts::UsersRepository.saveUser"],"alternatives":[]},
-    {"id":"n05","fixture":"nest","category":"caller discovery","query":"what calls PaymentService capture","required":["src/invoice/invoice.service.ts::InvoiceService.approveInvoice"],"alternatives":["src/payment/payment.service.ts::PaymentService.capture"]},
-    {"id":"n06","fixture":"nest","category":"callee discovery","query":"what does invoice approval call","required":["src/payment/payment.service.ts::PaymentService.capture"],"alternatives":["src/invoice/invoice.service.ts::InvoiceService.approveInvoice"]},
-    {"id":"n07","fixture":"nest","category":"test discovery","query":"which tests cover login","required":["src/auth/auth.service.spec.ts::loginRejectsExpiredTokenTest"],"alternatives":[]},
-    {"id":"n08","fixture":"nest","category":"configuration","query":"where is database client configured","required":["src/config/database.ts::createDatabaseClient"],"alternatives":[]},
-    {"id":"n09","fixture":"nest","category":"cross-module workflow","query":"what happens after invoice approved","required":["src/invoice/invoice.service.ts::InvoiceService.approveInvoice"],"alternatives":["src/payment/payment.service.ts::PaymentService.capture"]},
-    {"id":"n10","fixture":"nest","category":"error edge path","query":"where is expired refresh token rejected","required":["src/auth/auth.service.ts::AuthService.refreshAccessToken"],"alternatives":[]},
-    {"id":"n11","fixture":"nest","category":"path module lookup","query":"auth service module","required":["src/auth/auth.service.ts::AuthService"],"alternatives":[]},
-    {"id":"p01","fixture":"plain","category":"authentication","query":"where is token generated","required":["src/token/token.ts::generateToken"],"alternatives":[]},
-    {"id":"p02","fixture":"plain","category":"refresh-token lifecycle","query":"where does refresh token rotate","required":["src/token/refresh.ts::rotateRefreshToken"],"alternatives":[]},
-    {"id":"p03","fixture":"plain","category":"error edge path","query":"where invalid token rejected","required":["src/token/token.ts::verifyToken"],"alternatives":[]},
-    {"id":"p04","fixture":"plain","category":"configuration","query":"database settings configuration","required":["src/config/settings.ts::loadSettings"],"alternatives":["src/config/settings.ts::databaseUrl"]},
-    {"id":"p05","fixture":"plain","category":"inheritance","query":"what extends BaseWorkflow","required":["src/workflow/invoice.ts::InvoiceWorkflow"],"alternatives":["src/workflow/base.ts::BaseWorkflow"]},
-    {"id":"p06","fixture":"plain","category":"callee discovery","query":"what does InvoiceWorkflow approve call","required":["src/token/token.ts::generateToken"],"alternatives":["src/workflow/invoice.ts::InvoiceWorkflow.approve"]},
-    {"id":"p07","fixture":"plain","category":"test discovery","query":"invoice workflow tests","required":["src/workflow/invoice.spec.ts::invoiceWorkflowTest"],"alternatives":[]},
-    {"id":"p08","fixture":"plain","category":"caller discovery","query":"who calls verifyToken","required":["src/token/refresh.ts::rotateRefreshToken"],"alternatives":["src/token/token.ts::verifyToken"]},
-    {"id":"p09","fixture":"plain","category":"path module lookup","query":"token module","required":["src/token/token.ts::generateToken"],"alternatives":["src/token/token.ts::verifyToken"]}
+    {
+      "id": "n01",
+      "fixture": "nest",
+      "category": "authentication",
+      "query": "where is authentication login performed",
+      "required": ["src/auth/auth.service.ts::AuthService.login"],
+      "alternatives": ["src/auth/auth.controller.ts::AuthController.login"]
+    },
+    {
+      "id": "n02",
+      "fixture": "nest",
+      "category": "refresh-token lifecycle",
+      "query": "where is refresh token rotation implemented",
+      "required": ["src/auth/auth.service.ts::AuthService.refreshAccessToken"],
+      "alternatives": ["src/auth/auth.controller.ts::AuthController.refresh"]
+    },
+    {
+      "id": "n03",
+      "fixture": "nest",
+      "category": "authorization/tenant isolation",
+      "query": "where is tenant isolation enforced",
+      "required": ["src/common/tenant.guard.ts::TenantGuard.enforceTenant"],
+      "alternatives": []
+    },
+    {
+      "id": "n04",
+      "fixture": "nest",
+      "category": "database ownership",
+      "query": "which service writes users to database",
+      "required": ["src/users/users.repository.ts::UsersRepository.saveUser"],
+      "alternatives": []
+    },
+    {
+      "id": "n05",
+      "fixture": "nest",
+      "category": "caller discovery",
+      "query": "what calls PaymentService capture",
+      "required": ["src/invoice/invoice.service.ts::InvoiceService.approveInvoice"],
+      "alternatives": ["src/payment/payment.service.ts::PaymentService.capture"]
+    },
+    {
+      "id": "n06",
+      "fixture": "nest",
+      "category": "callee discovery",
+      "query": "what does invoice approval call",
+      "required": ["src/payment/payment.service.ts::PaymentService.capture"],
+      "alternatives": ["src/invoice/invoice.service.ts::InvoiceService.approveInvoice"]
+    },
+    {
+      "id": "n07",
+      "fixture": "nest",
+      "category": "test discovery",
+      "query": "which tests cover login",
+      "required": ["src/auth/auth.service.spec.ts::loginRejectsExpiredTokenTest"],
+      "alternatives": []
+    },
+    {
+      "id": "n08",
+      "fixture": "nest",
+      "category": "configuration",
+      "query": "where is database client configured",
+      "required": ["src/config/database.ts::createDatabaseClient"],
+      "alternatives": []
+    },
+    {
+      "id": "n09",
+      "fixture": "nest",
+      "category": "cross-module workflow",
+      "query": "what happens after invoice approved",
+      "required": ["src/invoice/invoice.service.ts::InvoiceService.approveInvoice"],
+      "alternatives": ["src/payment/payment.service.ts::PaymentService.capture"]
+    },
+    {
+      "id": "n10",
+      "fixture": "nest",
+      "category": "error edge path",
+      "query": "where is expired refresh token rejected",
+      "required": ["src/auth/auth.service.ts::AuthService.refreshAccessToken"],
+      "alternatives": []
+    },
+    {
+      "id": "n11",
+      "fixture": "nest",
+      "category": "path module lookup",
+      "query": "auth service module",
+      "required": ["src/auth/auth.service.ts::AuthService"],
+      "alternatives": []
+    },
+    {
+      "id": "p01",
+      "fixture": "plain",
+      "category": "authentication",
+      "query": "where is token generated",
+      "required": ["src/token/token.ts::generateToken"],
+      "alternatives": []
+    },
+    {
+      "id": "p02",
+      "fixture": "plain",
+      "category": "refresh-token lifecycle",
+      "query": "where does refresh token rotate",
+      "required": ["src/token/refresh.ts::rotateRefreshToken"],
+      "alternatives": []
+    },
+    {
+      "id": "p03",
+      "fixture": "plain",
+      "category": "error edge path",
+      "query": "where invalid token rejected",
+      "required": ["src/token/token.ts::verifyToken"],
+      "alternatives": []
+    },
+    {
+      "id": "p04",
+      "fixture": "plain",
+      "category": "configuration",
+      "query": "database settings configuration",
+      "required": ["src/config/settings.ts::loadSettings"],
+      "alternatives": ["src/config/settings.ts::databaseUrl"]
+    },
+    {
+      "id": "p05",
+      "fixture": "plain",
+      "category": "inheritance",
+      "query": "what extends BaseWorkflow",
+      "required": ["src/workflow/invoice.ts::InvoiceWorkflow"],
+      "alternatives": ["src/workflow/base.ts::BaseWorkflow"]
+    },
+    {
+      "id": "p06",
+      "fixture": "plain",
+      "category": "callee discovery",
+      "query": "what does InvoiceWorkflow approve call",
+      "required": ["src/token/token.ts::generateToken"],
+      "alternatives": ["src/workflow/invoice.ts::InvoiceWorkflow.approve"]
+    },
+    {
+      "id": "p07",
+      "fixture": "plain",
+      "category": "test discovery",
+      "query": "invoice workflow tests",
+      "required": ["src/workflow/invoice.spec.ts::invoiceWorkflowTest"],
+      "alternatives": []
+    },
+    {
+      "id": "p08",
+      "fixture": "plain",
+      "category": "caller discovery",
+      "query": "who calls verifyToken",
+      "required": ["src/token/refresh.ts::rotateRefreshToken"],
+      "alternatives": ["src/token/token.ts::verifyToken"]
+    },
+    {
+      "id": "p09",
+      "fixture": "plain",
+      "category": "path module lookup",
+      "query": "token module",
+      "required": ["src/token/token.ts::generateToken"],
+      "alternatives": ["src/token/token.ts::verifyToken"]
+    }
   ]
 }

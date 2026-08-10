@@ -1,11 +1,17 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 
-const SOURCE_EXTENSIONS = new Map<string, "typescript" | "javascript">([
-  [".ts", "typescript"], [".tsx", "typescript"], [".mts", "typescript"], [".cts", "typescript"],
-  [".js", "javascript"], [".jsx", "javascript"], [".mjs", "javascript"], [".cjs", "javascript"]
+const SOURCE_EXTENSIONS = new Map<string, 'typescript' | 'javascript'>([
+  ['.ts', 'typescript'],
+  ['.tsx', 'typescript'],
+  ['.mts', 'typescript'],
+  ['.cts', 'typescript'],
+  ['.js', 'javascript'],
+  ['.jsx', 'javascript'],
+  ['.mjs', 'javascript'],
+  ['.cjs', 'javascript'],
 ]);
-const IGNORED = new Set([".git", "node_modules", "dist", "build", "coverage", ".next", ".turbo"]);
+const IGNORED = new Set(['.git', 'node_modules', 'dist', 'build', 'coverage', '.next', '.turbo']);
 
 export function discoverSourceFiles(root: string): string[] {
   const paths: string[] = [];
@@ -22,18 +28,18 @@ export function discoverSourceFiles(root: string): string[] {
   return paths.sort();
 }
 
-export function sourceLanguage(filePath: string): "typescript" | "javascript" {
+export function sourceLanguage(filePath: string): 'typescript' | 'javascript' {
   const language = SOURCE_EXTENSIONS.get(extension(filePath));
   if (!language) throw new Error(`Unsupported source file: ${filePath}`);
   return language;
 }
 
 export function repositoryPath(root: string, fullPath: string): string {
-  return relative(root, fullPath).split(sep).join("/");
+  return relative(root, fullPath).split(sep).join('/');
 }
 
 export function readSource(filePath: string): string {
-  return readFileSync(filePath, "utf8");
+  return readFileSync(filePath, 'utf8');
 }
 
 export function isRegularFile(filePath: string): boolean {
@@ -41,6 +47,6 @@ export function isRegularFile(filePath: string): boolean {
 }
 
 function extension(filePath: string): string {
-  const index = filePath.lastIndexOf(".");
-  return index >= 0 ? filePath.slice(index) : "";
+  const index = filePath.lastIndexOf('.');
+  return index >= 0 ? filePath.slice(index) : '';
 }

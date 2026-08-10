@@ -1,16 +1,7 @@
 {
   "version": "0.2",
   "language": "en",
-  "words": [
-    "alat",
-    "Hubungkan",
-    "idempotently",
-    "leancontext",
-    "melalui",
-    "Ollama",
-    "overfitting",
-    "Qwen"
-  ],
+  "words": ["alat", "Hubungkan", "idempotently", "leancontext", "melalui", "Ollama", "overfitting", "Qwen"],
   "ignorePaths": [
     "node_modules/**",
     "dist/**",

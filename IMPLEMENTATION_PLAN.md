@@ -80,13 +80,13 @@ Ship `.env.example`, validate the path at startup, and keep source indexing/retr
 
 Phases A–C create only the five tables required to index and evaluate retrieval. Add another table only when an implemented v0.1 requirement cannot be expressed cleanly with these.
 
-| Table | Purpose | Essential fields |
-| --- | --- | --- |
-| `repositories` | Registered Git repository/checkouts | `id`, `identity_key`, `canonical_path`, `head_sha`, timestamps |
-| `files` | Current indexed source files | `id`, `repository_id`, `repo_path`, `language`, `content_hash`, `token_count` |
-| `symbols` | Symbol-level index and source ranges | `id`, `file_id`, `stable_key`, `name`, `kind`, line range, `signature`, `summary` |
-| `relationships` | Deterministic structural edges | `id`, `repository_id`, `from_symbol_id`, `to_symbol_id`, `kind`, `confidence` |
-| `context_receipts` | Context-delivery and experiment measurements | `id`, `repository_id`, tool/request fields, token metrics, timestamp |
+| Table              | Purpose                                      | Essential fields                                                                  |
+| ------------------ | -------------------------------------------- | --------------------------------------------------------------------------------- |
+| `repositories`     | Registered Git repository/checkouts          | `id`, `identity_key`, `canonical_path`, `head_sha`, timestamps                    |
+| `files`            | Current indexed source files                 | `id`, `repository_id`, `repo_path`, `language`, `content_hash`, `token_count`     |
+| `symbols`          | Symbol-level index and source ranges         | `id`, `file_id`, `stable_key`, `name`, `kind`, line range, `signature`, `summary` |
+| `relationships`    | Deterministic structural edges               | `id`, `repository_id`, `from_symbol_id`, `to_symbol_id`, `kind`, `confidence`     |
+| `context_receipts` | Context-delivery and experiment measurements | `id`, `repository_id`, tool/request fields, token metrics, timestamp              |
 
 `tasks`, `knowledge_items`, and `knowledge_anchors` are Phase D additions only; their roles are documented below but they are deliberately absent from initial migrations. Use SQLite FTS5 indexes over current file paths, symbol names, signatures, and deterministic summaries. No `file_revisions`, `index_runs`, sync tables, usage-telemetry tables, or summary tables are needed in the earliest slice.
 
@@ -109,12 +109,12 @@ Generate compact structural summaries deterministically, for example a class nam
 
 Each tool response is intentionally small, records a context receipt, and directs the agent to the next narrowest step.
 
-| Tool | Input | Required behavior |
-| --- | --- | --- |
-| `context_overview` | optional repository/task | Return compact repository architecture, detected stack, indexed roots, branch/HEAD, and index health. No source. |
-| `context_search` | natural-language query, optional scope, limit | Search FTS plus structural signals; return compact ranked symbol/file cards, identifiers, and an explanation label. No source. |
-| `context_get` | symbol/file target ID or stable key | Return deterministic summary, declaration location, direct dependencies/dependents, and available tests/relationships. No full source. |
-| `context_source` | symbol target, optional cursor, max token budget | Return only the exact symbol slice. Enforce a server maximum and return an opaque `next_cursor` when more source is required. Never substitute an entire file for a symbol slice. |
+| Tool               | Input                                            | Required behavior                                                                                                                                                                 |
+| ------------------ | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `context_overview` | optional repository/task                         | Return compact repository architecture, detected stack, indexed roots, branch/HEAD, and index health. No source.                                                                  |
+| `context_search`   | natural-language query, optional scope, limit    | Search FTS plus structural signals; return compact ranked symbol/file cards, identifiers, and an explanation label. No source.                                                    |
+| `context_get`      | symbol/file target ID or stable key              | Return deterministic summary, declaration location, direct dependencies/dependents, and available tests/relationships. No full source.                                            |
+| `context_source`   | symbol target, optional cursor, max token budget | Return only the exact symbol slice. Enforce a server maximum and return an opaque `next_cursor` when more source is required. Never substitute an entire file for a symbol slice. |
 
 ### Retrieval and ranking
 
@@ -171,18 +171,18 @@ Each benchmark case contains:
 
 Create at least 20 cases, including these categories:
 
-| Category | Example question |
-| --- | --- |
-| Authentication | Where is authentication performed? |
-| Token lifecycle | Where is refresh-token rotation implemented? |
-| Data ownership | Which service writes users to the database? |
-| Test discovery | Which tests cover login? |
-| Authorization | Where is tenant isolation enforced? |
-| Callers | What calls `PaymentService.capture()`? |
-| Workflow tracing | What happens after an invoice is approved? |
-| Configuration | Where is the database client configured? |
+| Category                | Example question                                  |
+| ----------------------- | ------------------------------------------------- |
+| Authentication          | Where is authentication performed?                |
+| Token lifecycle         | Where is refresh-token rotation implemented?      |
+| Data ownership          | Which service writes users to the database?       |
+| Test discovery          | Which tests cover login?                          |
+| Authorization           | Where is tenant isolation enforced?               |
+| Callers                 | What calls `PaymentService.capture()`?            |
+| Workflow tracing        | What happens after an invoice is approved?        |
+| Configuration           | Where is the database client configured?          |
 | Cross-module dependency | Which module depends on the notification service? |
-| Error/edge path | Where is an expired refresh token rejected? |
+| Error/edge path         | Where is an expired refresh token rejected?       |
 
 For each query, evaluate the `context_search` ranking against ground truth:
 
@@ -262,14 +262,14 @@ Derived structural facts remain trusted only while their indexed source is curre
 
 The project proceeds to Phase D only if the validation report shows all of the following, or documents an agreed reason to revise and repeat the experiment:
 
-| Criterion | Initial target | Decision interpretation |
-| --- | --- | --- |
-| Retrieval relevance | A correct relevant symbol/file appears in top five for at least 90% of benchmark questions | Below target: improve indexing/ranking/benchmark before platform expansion |
-| Coding-task quality | No significant reduction versus normal exploration | Any material regression is a no-go until explained and corrected |
-| Native exploration | At least a **30% median reduction** in native source reads/searches in both agent flows where observable | Below 30% is a no-go until the workflow/tool usefulness is improved; report 50%+ reductions separately as a stronger outcome |
-| Disclosure discipline | Symbol-level source retrieval replaces unnecessary whole-file reads in the observed runs | Frequent whole-repository/file fallback requires diagnosis before Phase D |
-| Local-first operation | Indexing and retrieval require no hosted network dependency | Any dependency violates the v0.1 boundary |
-| Measurement integrity | Results distinguish context compression from actual session-token use | Misleading aggregate “token savings” claims are disallowed |
+| Criterion             | Initial target                                                                                           | Decision interpretation                                                                                                      |
+| --------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Retrieval relevance   | A correct relevant symbol/file appears in top five for at least 90% of benchmark questions               | Below target: improve indexing/ranking/benchmark before platform expansion                                                   |
+| Coding-task quality   | No significant reduction versus normal exploration                                                       | Any material regression is a no-go until explained and corrected                                                             |
+| Native exploration    | At least a **30% median reduction** in native source reads/searches in both agent flows where observable | Below 30% is a no-go until the workflow/tool usefulness is improved; report 50%+ reductions separately as a stronger outcome |
+| Disclosure discipline | Symbol-level source retrieval replaces unnecessary whole-file reads in the observed runs                 | Frequent whole-repository/file fallback requires diagnosis before Phase D                                                    |
+| Local-first operation | Indexing and retrieval require no hosted network dependency                                              | Any dependency violates the v0.1 boundary                                                                                    |
+| Measurement integrity | Results distinguish context compression from actual session-token use                                    | Misleading aggregate “token savings” claims are disallowed                                                                   |
 
 The 30% median native-exploration threshold is fixed before A/B runs and must not be changed after results are observed. If client instrumentation prevents a valid measurement, report that as an experiment limitation rather than substituting another threshold.
 

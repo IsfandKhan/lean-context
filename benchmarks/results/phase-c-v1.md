@@ -11,10 +11,10 @@
 
 20 annotated cases cover NestJS-style and plain TypeScript fixtures. The exact questions and ground truth are in `benchmarks/retrieval-v1.json`.
 
-| System | Recall@5 | Precision@5 | MRR | Top-5 target hit rate | Top-1 hit rate |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Lean Context | 0.825 | 0.250 | 0.597 | 0.900 | 0.450 |
-| Native deterministic baseline | 0.750 | 0.220 | 0.485 | 0.800 | 0.300 |
+| System                        | Recall@5 | Precision@5 |   MRR | Top-5 target hit rate | Top-1 hit rate |
+| ----------------------------- | -------: | ----------: | ----: | --------------------: | -------------: |
+| Lean Context                  |    0.825 |       0.250 | 0.597 |                 0.900 |          0.450 |
+| Native deterministic baseline |    0.750 |       0.220 | 0.485 |                 0.800 |          0.300 |
 
 The native baseline is identifier/path/signature lexical ranking, not an agent session or semantic-search baseline.
 
