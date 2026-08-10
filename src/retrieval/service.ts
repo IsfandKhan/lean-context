@@ -10,6 +10,9 @@ import { LIMITS } from "./limits.js";
 
 type RepoRow = { id: string; canonical_path: string; identity_key: string; head_sha: string | null };
 type SymbolRow = { stable_key: string; name: string; kind: string; start_line: number; end_line: number; signature: string; summary: string; exported: number; repo_path: string; token_count: number };
+type RelationshipRow = { kind: string; target: string };
+type StructuralNeighbor = { target: string; name: string; kind: string; path: string; depth: number };
+type RelatedNeighbor = { target: string; name: string; kind: string; path: string; relationship: string; direction: "incoming" | "outgoing" };
 
 export class RetrievalService {
   static forCurrentRepository(): RetrievalService {
@@ -43,9 +46,9 @@ export class RetrievalService {
   get(target: string): Record<string, unknown> {
     const symbol = this.symbol(target);
     const id = this.db.prepare("SELECT id FROM symbols WHERE stable_key=?").get(target) as { id: string };
-    const edges = this.db.prepare(`SELECT r.kind, other.stable_key target FROM relationships r JOIN symbols other ON other.id=CASE WHEN r.from_symbol_id=? THEN r.to_symbol_id ELSE r.from_symbol_id END WHERE r.from_symbol_id=? OR r.to_symbol_id=? LIMIT ?`).all(id.id, id.id, id.id, LIMITS.graphNeighbors) as Array<{ kind: string; target: string }>;
+    const edges = this.db.prepare(`SELECT r.kind, other.stable_key target FROM relationships r JOIN symbols other ON other.id=CASE WHEN r.from_symbol_id=? THEN r.to_symbol_id ELSE r.from_symbol_id END WHERE r.from_symbol_id=? OR r.to_symbol_id=? ORDER BY r.kind, other.stable_key LIMIT ?`).all(id.id, id.id, id.id, LIMITS.graphNeighbors) as RelationshipRow[];
     const sourceText = readFileSync(join(this.repo.canonical_path, symbol.repo_path), "utf8").split(/\r?\n/).slice(symbol.start_line - 1, symbol.end_line).join("\n");
-    return { target: symbol.stable_key, name: symbol.name, kind: symbol.kind, path: symbol.repo_path, signature: symbol.signature, description: symbol.summary, exported: Boolean(symbol.exported), lines: [symbol.start_line, symbol.end_line], relationships: edges, source_equivalent_tokens: tokens(sourceText) };
+    return { target: symbol.stable_key, name: symbol.name, kind: symbol.kind, path: symbol.repo_path, signature: symbol.signature, description: symbol.summary, exported: Boolean(symbol.exported), lines: [symbol.start_line, symbol.end_line], relationships: edges, structural_context: this.structuralContext(id.id), source_equivalent_tokens: tokens(sourceText) };
   }
   source(target: string, maxTokens: number = LIMITS.defaultSourceTokens, cursor?: string): Record<string, unknown> {
     const symbol = this.symbol(target);
@@ -62,6 +65,58 @@ export class RetrievalService {
   private relationshipCounts(target: string): { incoming: number; outgoing: number } {
     const counts = this.db.prepare(`SELECT SUM(r.to_symbol_id = s.id) incoming, SUM(r.from_symbol_id = s.id) outgoing FROM symbols s LEFT JOIN relationships r ON r.from_symbol_id = s.id OR r.to_symbol_id = s.id JOIN files f ON f.id = s.file_id WHERE s.stable_key = ? AND f.repository_id = ?`).get(target, this.repo.id) as { incoming: number | null; outgoing: number | null };
     return { incoming: counts.incoming ?? 0, outgoing: counts.outgoing ?? 0 };
+  }
+  private structuralContext(symbolId: string): { upstream: StructuralNeighbor[]; downstream: StructuralNeighbor[]; related: RelatedNeighbor[] } {
+    const upstream = this.callNeighborhood(symbolId, "incoming");
+    const downstream = this.callNeighborhood(symbolId, "outgoing", new Set(upstream.map((neighbor) => neighbor.target)));
+    return {
+      upstream,
+      downstream,
+      related: this.relatedNeighbors(symbolId, new Set([...upstream, ...downstream].map((neighbor) => neighbor.target)))
+    };
+  }
+  private callNeighborhood(symbolId: string, direction: "incoming" | "outgoing", excluded = new Set<string>()): StructuralNeighbor[] {
+    const visited = new Set([symbolId]);
+    const queue: Array<{ id: string; depth: number }> = [{ id: symbolId, depth: 0 }];
+    const neighbors: StructuralNeighbor[] = [];
+    const edgeColumn = direction === "incoming" ? "r.to_symbol_id" : "r.from_symbol_id";
+    const otherColumn = direction === "incoming" ? "r.from_symbol_id" : "r.to_symbol_id";
+    const find = this.db.prepare(`
+      SELECT other.id, other.stable_key target, other.name, other.kind, file.repo_path path
+      FROM relationships r
+      JOIN symbols other ON other.id = ${otherColumn}
+      JOIN files file ON file.id = other.file_id
+      WHERE r.repository_id = ? AND ${edgeColumn} = ? AND r.kind = 'calls'
+      ORDER BY other.stable_key
+    `);
+    for (let cursor = 0; cursor < queue.length && neighbors.length < LIMITS.structuralNeighbors; cursor += 1) {
+      const current = queue[cursor];
+      if (!current || current.depth >= LIMITS.structuralDepth) continue;
+      const rows = find.all(this.repo.id, current.id) as Array<StructuralNeighbor & { id: string }>;
+      for (const row of rows) {
+        if (visited.has(row.id) || excluded.has(row.target)) continue;
+        visited.add(row.id);
+        const neighbor = { target: row.target, name: row.name, kind: row.kind, path: row.path, depth: current.depth + 1 };
+        neighbors.push(neighbor);
+        if (neighbor.depth < LIMITS.structuralDepth) queue.push({ id: row.id, depth: neighbor.depth });
+        if (neighbors.length === LIMITS.structuralNeighbors) break;
+      }
+    }
+    return neighbors;
+  }
+  private relatedNeighbors(symbolId: string, excluded: Set<string>): RelatedNeighbor[] {
+    const rows = this.db.prepare(`
+      SELECT r.kind relationship, CASE WHEN r.from_symbol_id = ? THEN 'outgoing' ELSE 'incoming' END direction,
+        other.stable_key target, other.name, other.kind, file.repo_path path
+      FROM relationships r
+      JOIN symbols other ON other.id = CASE WHEN r.from_symbol_id = ? THEN r.to_symbol_id ELSE r.from_symbol_id END
+      JOIN files file ON file.id = other.file_id
+      WHERE r.repository_id = ? AND (r.from_symbol_id = ? OR r.to_symbol_id = ?) AND r.kind != 'calls'
+      ORDER BY r.kind, other.stable_key, direction
+      LIMIT ?
+    `).all(symbolId, symbolId, this.repo.id, symbolId, symbolId, LIMITS.relatedNeighbors + excluded.size) as RelatedNeighbor[];
+    const seen = new Set(excluded);
+    return rows.filter((row) => !seen.has(row.target) && (seen.add(row.target), true)).slice(0, LIMITS.relatedNeighbors);
   }
 }
 export function tokens(text: string): number { return Math.ceil(text.length / 4); }

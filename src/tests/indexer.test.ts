@@ -6,7 +6,7 @@ import test from "node:test";
 import { openDatabase } from "../storage/database.js";
 import { detectRepository } from "../git/repository.js";
 import { indexRepository } from "../indexer/index-repository.js";
-import { createAliasFixtureRepository, createFixtureRepository, createScopedVariableFixtureRepository, removeFixtureRepository } from "./fixtures.js";
+import { createAliasFixtureRepository, createFixtureRepository, createPipelineFixtureRepository, createScopedVariableFixtureRepository, removeFixtureRepository } from "./fixtures.js";
 
 test("indexes TypeScript symbols, imports, inheritance, and calls", () => {
   const repositoryRoot = createFixtureRepository();
@@ -108,6 +108,23 @@ test("uses tsconfig path aliases for imports, inheritance, and calls", () => {
     removeFixtureRepository(repositoryRoot);
     rmSync(databaseDirectory, { recursive: true, force: true });
   }
+});
+
+test("attributes initializer calls to enclosing executable symbol", () => {
+  const root = createPipelineFixtureRepository(); const directory = mkdtempSync(join(tmpdir(), "lean-context-call-owner-"));
+  try {
+    const db = openDatabase(join(directory, "index.db")); indexRepository(db, detectRepository(root));
+    const calls = db.prepare(`
+      SELECT source.stable_key source, target.stable_key target
+      FROM relationships relationship
+      JOIN symbols source ON source.id = relationship.from_symbol_id
+      JOIN symbols target ON target.id = relationship.to_symbol_id
+      WHERE relationship.kind = 'calls' AND target.stable_key = 'src/pipeline.ts::extractProject'
+    `).all() as Array<{ source: string; target: string }>;
+    assert.deepEqual(calls.map(({ source, target }) => ({ source, target })), [{ source: "src/pipeline.ts::runPipeline", target: "src/pipeline.ts::extractProject" }]);
+    assert.ok(!calls.some((call) => call.source === "src/pipeline.ts::runPipeline.extracted"));
+    db.close();
+  } finally { removeFixtureRepository(root); rmSync(directory, { recursive: true, force: true }); }
 });
 
 test("stable keys survive line shifts and distinguish same names in different files", () => {

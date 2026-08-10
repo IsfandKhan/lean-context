@@ -175,7 +175,9 @@ function extractRelationships(
       let current: ts.Node | undefined = node;
       while (current) {
         const record = recordByDeclaration.get(current);
-        if (record) return record;
+        // Calls in a variable initializer belong to their enclosing executable
+        // declaration, not a temporary data holder.
+        if (record && record.kind !== "variable") return record;
         current = current.parent;
       }
       return undefined;
