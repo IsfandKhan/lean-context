@@ -29,6 +29,7 @@ export function indexRepository(db: DatabaseSync, repository: RepositoryInfo): I
     `);
     let searchRow = 1;
     for (const extraction of extractions) {
+      assertUniqueStableKeys(extraction.file.path, extraction.symbols);
       const fileId = randomUUID();
       insertFile.run(fileId, repositoryId, extraction.file.path, extraction.file.language, extraction.file.contentHash, extraction.file.tokenCount);
       for (const symbol of extraction.symbols) {
@@ -57,6 +58,21 @@ export function indexRepository(db: DatabaseSync, repository: RepositoryInfo): I
   } catch (error) {
     db.exec("ROLLBACK");
     throw error;
+  }
+}
+
+function assertUniqueStableKeys(filePath: string, symbols: Array<{ stableKey: string; kind: string; signature: string; startLine: number; endLine: number }>): void {
+  const seen = new Map<string, typeof symbols>();
+  for (const symbol of symbols) {
+    const matches = seen.get(symbol.stableKey) ?? [];
+    matches.push(symbol);
+    seen.set(symbol.stableKey, matches);
+  }
+  for (const [stableKey, matches] of seen) {
+    if (matches.length > 1) {
+      const metadata = matches.map((symbol) => ({ stableKey, kind: symbol.kind, qualifiedName: stableKey.split("::")[1], signature: symbol.signature, lines: `${symbol.startLine}-${symbol.endLine}` }));
+      throw new Error(`Duplicate extracted stable key in ${filePath}: ${stableKey}\n${JSON.stringify(metadata, null, 2)}`);
+    }
   }
 }
 

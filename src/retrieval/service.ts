@@ -38,7 +38,7 @@ export class RetrievalService {
     let rows: SymbolRow[] = [];
     try { rows = this.db.prepare(`SELECT s.stable_key,s.name,s.kind,s.start_line,s.end_line,s.signature,s.summary,s.exported,f.repo_path,f.token_count FROM symbol_search ss JOIN symbols s ON s.stable_key=ss.stable_key JOIN files f ON f.id=s.file_id WHERE ss.repository_id=? AND symbol_search MATCH ? ${scope ? "AND f.repo_path LIKE ?" : ""} ORDER BY bm25(symbol_search), s.name LIMIT ?`).all(...(scope ? [this.repo.id, fts, `%${scope}%`, bounded] : [this.repo.id, fts, bounded])) as SymbolRow[]; } catch { /* fall through */ }
     if (!rows.length) rows = this.db.prepare(`SELECT s.stable_key,s.name,s.kind,s.start_line,s.end_line,s.signature,s.summary,s.exported,f.repo_path,f.token_count FROM symbols s JOIN files f ON f.id=s.file_id WHERE f.repository_id=? AND (s.name LIKE ? OR s.stable_key LIKE ? OR f.repo_path LIKE ?) ${scope ? "AND f.repo_path LIKE ?" : ""} ORDER BY CASE WHEN s.name=? THEN 0 ELSE 1 END, s.name LIMIT ?`).all(...(scope ? [this.repo.id, `%${query}%`, `%${query}%`, `%${query}%`, `%${scope}%`, query, bounded] : [this.repo.id, `%${query}%`, `%${query}%`, `%${query}%`, query, bounded])) as SymbolRow[];
-    return { query, results: rows.map((row) => ({ target: row.stable_key, name: row.name, kind: row.kind, path: row.repo_path, signature: row.signature.slice(0, 180), description: row.summary, reason: row.name === query ? "exact symbol match" : row.stable_key.includes(query) ? "qualified/path match" : "lexical match" })) };
+    return { query, results: rows.map((row) => ({ target: row.stable_key, name: row.name, kind: row.kind, path: row.repo_path, signature: row.signature.slice(0, 180), description: row.summary, reason: row.name === query ? "exact symbol match" : row.stable_key.includes(query) ? "qualified/path match" : "lexical match", relationship_counts: this.relationshipCounts(row.stable_key) })) };
   }
   get(target: string): Record<string, unknown> {
     const symbol = this.symbol(target);
@@ -59,6 +59,10 @@ export class RetrievalService {
     return { target, path: symbol.repo_path, lines: [symbol.start_line, symbol.end_line], source: chunk, delivered_tokens: tokens(chunk), source_equivalent_tokens: tokens(text), next_cursor: nextOffset < text.length ? encodeCursor(target, nextOffset) : undefined };
   }
   private symbol(target: string): SymbolRow { const row = this.db.prepare("SELECT s.stable_key,s.name,s.kind,s.start_line,s.end_line,s.signature,s.summary,s.exported,f.repo_path,f.token_count FROM symbols s JOIN files f ON f.id=s.file_id WHERE s.stable_key=? AND f.repository_id=?").get(target, this.repo.id) as SymbolRow | undefined; if (!row) throw new Error(`Unknown indexed target: ${target}`); return row; }
+  private relationshipCounts(target: string): { incoming: number; outgoing: number } {
+    const counts = this.db.prepare(`SELECT SUM(r.to_symbol_id = s.id) incoming, SUM(r.from_symbol_id = s.id) outgoing FROM symbols s LEFT JOIN relationships r ON r.from_symbol_id = s.id OR r.to_symbol_id = s.id JOIN files f ON f.id = s.file_id WHERE s.stable_key = ? AND f.repository_id = ?`).get(target, this.repo.id) as { incoming: number | null; outgoing: number | null };
+    return { incoming: counts.incoming ?? 0, outgoing: counts.outgoing ?? 0 };
+  }
 }
 export function tokens(text: string): number { return Math.ceil(text.length / 4); }
 function encodeCursor(target: string, offset: number): string { return Buffer.from(JSON.stringify({ target, offset })).toString("base64url"); }

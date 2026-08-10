@@ -128,10 +128,19 @@ function assignStableKeys(records: SymbolRecord[], rootPath: string): void {
       continue;
     }
     for (const record of group) {
-      const discriminator = createHash("sha256").update(`${record.kind}\u0000${record.signature}`).digest("hex").slice(0, 10);
+      const discriminator = createHash("sha256").update(`${record.kind}\u0000${record.signature}\u0000${semanticDiscriminatorContext(record.declaration)}`).digest("hex").slice(0, 10);
       record.stableKey = `${base}#${discriminator}`;
     }
   }
+}
+
+function semanticDiscriminatorContext(node: ts.Node): string {
+  let current: ts.Node | undefined = node.parent;
+  while (current) {
+    if (ts.isForStatement(current) || ts.isForInStatement(current) || ts.isForOfStatement(current) || ts.isBlock(current)) return compact(current.getText(current.getSourceFile()));
+    current = current.parent;
+  }
+  return compact(node.getSourceFile().getText());
 }
 
 function hasImplementation(node: ts.Node): boolean {
@@ -242,7 +251,40 @@ function qualifyName(node: ts.Node, ownName: string): string {
     const objectName = declarationName(parent.parent.parent);
     return objectName ? `${objectName}.${ownName}` : ownName;
   }
+  if (ts.isVariableDeclaration(node)) {
+    const scope = enclosingNamedScope(parent);
+    return scope ? `${scope}.${ownName}` : ownName;
+  }
   return ownName;
+}
+
+function enclosingNamedScope(node: ts.Node | undefined): string | undefined {
+  let current = node;
+  while (current) {
+    if (ts.isFunctionDeclaration(current) || ts.isMethodDeclaration(current) || ts.isMethodSignature(current) || ts.isClassDeclaration(current) || ts.isInterfaceDeclaration(current)) {
+      const name = declarationName(current);
+      if (name) return qualifyName(current, name);
+    }
+    if (ts.isArrowFunction(current) || ts.isFunctionExpression(current)) {
+      const callbackScope = callbackRegistrationScope(current);
+      if (callbackScope) return callbackScope;
+    }
+    current = current.parent;
+  }
+  return undefined;
+}
+
+/** Gives anonymous callbacks a semantic owner when registered under a string-named call (for example registerTool("context_search", …)). */
+function callbackRegistrationScope(callback: ts.ArrowFunction | ts.FunctionExpression): string | undefined {
+  let current: ts.Node | undefined = callback.parent;
+  while (current) {
+    if (ts.isCallExpression(current)) {
+      const firstArgument = current.arguments[0];
+      if (firstArgument && ts.isStringLiteral(firstArgument)) return `callback(${firstArgument.text})`;
+    }
+    current = current.parent;
+  }
+  return undefined;
 }
 
 function symbolForDeclaration(node: ts.Node, checker: ts.TypeChecker): ts.Symbol | undefined {

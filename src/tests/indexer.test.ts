@@ -6,7 +6,7 @@ import test from "node:test";
 import { openDatabase } from "../storage/database.js";
 import { detectRepository } from "../git/repository.js";
 import { indexRepository } from "../indexer/index-repository.js";
-import { createAliasFixtureRepository, createFixtureRepository, removeFixtureRepository } from "./fixtures.js";
+import { createAliasFixtureRepository, createFixtureRepository, createScopedVariableFixtureRepository, removeFixtureRepository } from "./fixtures.js";
 
 test("indexes TypeScript symbols, imports, inheritance, and calls", () => {
   const repositoryRoot = createFixtureRepository();
@@ -14,7 +14,7 @@ test("indexes TypeScript symbols, imports, inheritance, and calls", () => {
   try {
     const db = openDatabase(join(databaseDirectory, "index.db"));
     const result = indexRepository(db, detectRepository(repositoryRoot));
-    assert.equal(result.files, 3);
+    assert.equal(result.files, 4);
     assert.ok(result.symbols >= 7);
     assert.ok(result.relationships >= 3);
 
@@ -51,7 +51,35 @@ test("reindex replaces current repository state instead of duplicating it", () =
     const second = indexRepository(db, repository);
     assert.equal(first.files, second.files);
     const counts = db.prepare("SELECT COUNT(*) AS files FROM files").get() as { files: number };
-    assert.equal(counts.files, 3);
+    assert.equal(counts.files, 4);
+    db.close();
+  } finally {
+    removeFixtureRepository(repositoryRoot);
+    rmSync(databaseDirectory, { recursive: true, force: true });
+  }
+});
+
+test("reindex removes deleted files, their symbols, and dependent relationships", () => {
+  const repositoryRoot = createFixtureRepository();
+  const databaseDirectory = mkdtempSync(join(tmpdir(), "lean-context-deleted-file-"));
+  try {
+    const db = openDatabase(join(databaseDirectory, "index.db"));
+    indexRepository(db, detectRepository(repositoryRoot));
+    const deletedSymbolIds = (db.prepare("SELECT id FROM symbols WHERE stable_key LIKE ?").all("src/payment.service.ts::%") as Array<{ id: string }>).map((row) => row.id);
+
+    rmSync(join(repositoryRoot, "src/payment.service.ts"));
+    const result = indexRepository(db, detectRepository(repositoryRoot));
+
+    assert.equal(result.files, 3);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM files WHERE repo_path = ?").get("src/payment.service.ts")?.count, 0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM symbols WHERE stable_key LIKE ?").get("src/payment.service.ts::%")?.count, 0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM symbol_search WHERE repo_path = ?").get("src/payment.service.ts")?.count, 0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM relationships WHERE from_symbol_id IN (SELECT value FROM json_each(?)) OR to_symbol_id IN (SELECT value FROM json_each(?))").get(JSON.stringify(deletedSymbolIds), JSON.stringify(deletedSymbolIds))?.count, 0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS count FROM symbols WHERE stable_key = ?").get("src/invoice.service.ts::InvoiceService")?.count, 1);
+
+    const firstKeys = stableKeys(db);
+    indexRepository(db, detectRepository(repositoryRoot));
+    assert.deepEqual(stableKeys(db), firstKeys);
     db.close();
   } finally {
     removeFixtureRepository(repositoryRoot);
@@ -111,3 +139,11 @@ test("stable keys survive line shifts and distinguish same names in different fi
 function stableKeys(db: ReturnType<typeof openDatabase>): string[] {
   return (db.prepare("SELECT stable_key FROM symbols ORDER BY stable_key").all() as Array<{ stable_key: string }>).map((row) => row.stable_key);
 }
+
+test("distinct lexical variables receive stable scoped keys without duplicates", () => {
+  const root = createScopedVariableFixtureRepository(); const directory = mkdtempSync(join(tmpdir(), "lean-context-scoped-"));
+  try {
+    const db = openDatabase(join(directory, "index.db")); indexRepository(db, detectRepository(root));
+    const keys = stableKeys(db); assert.ok(keys.includes("src/scopes.ts::first.repository")); assert.ok(keys.includes("src/scopes.ts::second.repository")); assert.ok(keys.includes("src/scopes.ts::third.repository")); assert.ok(keys.includes("src/scopes.ts::callback(one).service")); assert.ok(keys.includes("src/scopes.ts::callback(two).service")); assert.ok(keys.includes("src/scopes.ts::overloaded")); assert.ok(keys.includes("src/scopes.ts::Worker.parse")); assert.ok(keys.includes("src/scopes.ts::Parser.parse")); assert.equal(new Set(keys).size, keys.length); db.close();
+  } finally { removeFixtureRepository(root); rmSync(directory, { recursive: true, force: true }); }
+});

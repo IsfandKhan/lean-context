@@ -25,7 +25,9 @@ src/http/client.ts::client.request
 
 The path makes same-named symbols in different files distinct. Class/interface methods include their containing type; object-literal methods include the variable holding the object when it can be determined. The key never includes SQLite IDs, line numbers, or traversal sequence, so adding lines or methods above a declaration does not change it.
 
-TypeScript overload declarations sharing one compiler symbol are collapsed to one logical indexed symbol. Lean Context prefers the implementation declaration for its range/signature when present; the shared key remains the unsuffixed key above. If distinct compiler symbols nevertheless have the same path and qualified name, each receives a deterministic `#<10-character SHA-256>` suffix based on its kind and normalized declaration signature. Exact indistinguishable invalid duplicate declarations are represented by the compiler as one logical symbol when possible; Lean Context does not create arbitrary order-based suffixes.
+Variables include their nearest named lexical function/method/class scope when one exists. For example, a `repository` variable in `runIndex` is `src/apps/cli/main.ts::runIndex.repository`; an identically named variable in `runStatus` has a different key.
+
+TypeScript overload declarations sharing one compiler symbol are collapsed to one logical indexed symbol. Lean Context prefers the implementation declaration for its range/signature when present; the shared key remains the unsuffixed key above. If distinct compiler symbols nevertheless have the same path and qualified name, each receives a deterministic `#<10-character SHA-256>` suffix based on its kind, normalized declaration signature, and nearest lexical semantic context (for example a distinct loop/block body). Exact indistinguishable invalid duplicate declarations are represented by the compiler as one logical symbol when possible; Lean Context does not create arbitrary order-based suffixes.
 
 ## Relationship edge model
 

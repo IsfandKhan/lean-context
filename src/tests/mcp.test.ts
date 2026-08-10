@@ -26,6 +26,8 @@ test("real lean-context mcp command serves all tools and terminates cleanly", as
     assert.notEqual((await timeout(client.callTool({ name: "context_source", arguments: { target, max_tokens: 2 } }))).isError, true);
     assert.equal((await timeout(client.callTool({ name: "context_source", arguments: { target: "missing" } }))).isError, true);
     assert.equal((await timeout(client.callTool({ name: "context_search", arguments: {} }))).isError, true);
+    assert.equal((await timeout(client.callTool({ name: "context_search", arguments: { query: "capture", scope: "   " } }))).isError, true);
+    assert.notEqual((await timeout(client.callTool({ name: "context_search", arguments: { query: "capture", scope: "src/payment" } }))).isError, true);
     assert.notEqual((await timeout(client.callTool({ name: "context_overview", arguments: {} }))).isError, true);
     await timeout(client.close()); assert.equal(transport.pid, null);
   } finally { await transport?.close(); removeFixtureRepository(root); rmSync(dir, { recursive: true, force: true }); }

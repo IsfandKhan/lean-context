@@ -15,9 +15,9 @@ test("init and status commands operate on a Git checkout", () => {
   try {
     const environment = { ...process.env, LEAN_CONTEXT_DB_PATH: join(databaseDirectory, "lean-context.db") };
     const init = execFileSync(process.execPath, [cliPath, "init", repositoryRoot], { cwd: repositoryRoot, env: environment, encoding: "utf8" });
-    assert.match(init, /Indexed 3 files/);
+    assert.match(init, /Indexed 4 files/);
     const status = execFileSync(process.execPath, [cliPath, "status", repositoryRoot], { cwd: repositoryRoot, env: environment, encoding: "utf8" });
-    assert.match(status, /Indexed: 3 files/);
+    assert.match(status, /Indexed: 4 files/);
   } finally {
     removeFixtureRepository(repositoryRoot);
     rmSync(databaseDirectory, { recursive: true, force: true });

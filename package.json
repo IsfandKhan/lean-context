@@ -13,7 +13,8 @@
     "build": "tsc -p tsconfig.json",
     "test": "pnpm build && node --test dist/tests/*.test.js",
     "lint": "tsc -p tsconfig.json --noEmit",
-    "start": "node dist/apps/cli/main.js"
+    "start": "node dist/apps/cli/main.js",
+    "benchmark": "pnpm build && node dist/experiments/run-benchmark.js"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

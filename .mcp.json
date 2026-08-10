@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "lean-context": {
+      "command": "lean-context",
+      "args": [
+        "mcp"
+      ]
+    }
+  }
+}
