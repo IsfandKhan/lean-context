@@ -60,7 +60,12 @@ server.registerTool(
     const service = RetrievalService.forCurrentRepository();
     try {
       const result = service.get(target);
-      service.recordReceipt('context_get', target, tokens(JSON.stringify(result)), Number(result.source_equivalent_tokens));
+      service.recordReceipt(
+        'context_get',
+        target,
+        tokens(JSON.stringify(result)),
+        Number(result.source_equivalent_tokens),
+      );
       return result;
     } finally {
       service.close();
@@ -71,13 +76,22 @@ server.registerTool(
   'context_source',
   {
     description: 'Return a token-bounded exact source slice for a symbol.',
-    inputSchema: { target: z.string().min(1), max_tokens: z.number().int().positive().optional(), cursor: z.string().optional() },
+    inputSchema: {
+      target: z.string().min(1),
+      max_tokens: z.number().int().positive().optional(),
+      cursor: z.string().optional(),
+    },
   },
   guarded(({ target, max_tokens, cursor }) => {
     const service = RetrievalService.forCurrentRepository();
     try {
       const result = service.source(target, max_tokens, cursor);
-      service.recordReceipt('context_source', target, Number(result.delivered_tokens), Number(result.source_equivalent_tokens));
+      service.recordReceipt(
+        'context_source',
+        target,
+        Number(result.delivered_tokens),
+        Number(result.source_equivalent_tokens),
+      );
       return result;
     } finally {
       service.close();

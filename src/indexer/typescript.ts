@@ -2,7 +2,13 @@ import { createHash } from 'node:crypto';
 
 import ts from 'typescript';
 
-import type { FileExtraction, IndexedRelationship, IndexedSymbol, RelationshipKind, SymbolKind } from '../core/types.js';
+import type {
+  FileExtraction,
+  IndexedRelationship,
+  IndexedSymbol,
+  RelationshipKind,
+  SymbolKind,
+} from '../core/types.js';
 import { readSource, repositoryPath, sourceLanguage } from './files.js';
 import { discoverTypeScriptProjects } from './projects.js';
 
@@ -142,7 +148,12 @@ function assignStableKeys(records: SymbolRecord[], rootPath: string): void {
 function semanticDiscriminatorContext(node: ts.Node): string {
   let current: ts.Node | undefined = node.parent;
   while (current) {
-    if (ts.isForStatement(current) || ts.isForInStatement(current) || ts.isForOfStatement(current) || ts.isBlock(current))
+    if (
+      ts.isForStatement(current) ||
+      ts.isForInStatement(current) ||
+      ts.isForOfStatement(current) ||
+      ts.isBlock(current)
+    )
       return compact(current.getText(current.getSourceFile()));
     current = current.parent;
   }
@@ -270,7 +281,11 @@ function qualifyName(node: ts.Node, ownName: string): string {
     const parentName = declarationName(parent);
     return parentName ? `${parentName}.${ownName}` : ownName;
   }
-  if (ts.isMethodDeclaration(node) && ts.isObjectLiteralExpression(parent) && ts.isVariableDeclaration(parent.parent?.parent)) {
+  if (
+    ts.isMethodDeclaration(node) &&
+    ts.isObjectLiteralExpression(parent) &&
+    ts.isVariableDeclaration(parent.parent?.parent)
+  ) {
     const objectName = declarationName(parent.parent.parent);
     return objectName ? `${objectName}.${ownName}` : ownName;
   }

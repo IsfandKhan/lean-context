@@ -17,7 +17,10 @@ test('initial migration creates only the Phase A-C tables', () => {
       .all() as Array<{ name: string }>;
     const names = tables.map((table) => table.name);
     assert.deepEqual(names, ['context_receipts', 'files', 'repositories', 'symbols', 'relationships'].sort());
-    assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'knowledge_items'").get(), undefined);
+    assert.equal(
+      db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'knowledge_items'").get(),
+      undefined,
+    );
     assert.equal(db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'tasks'").get(), undefined);
     db.close();
   } finally {

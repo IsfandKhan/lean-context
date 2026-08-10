@@ -30,7 +30,9 @@ test('indexes TypeScript symbols, imports, inheritance, and calls', () => {
       exported: number;
     }>;
     assert.ok(symbols.some((symbol) => symbol.stable_key === 'src/payment.service.ts::PaymentService.capture'));
-    assert.ok(symbols.some((symbol) => symbol.stable_key === 'src/invoice.service.ts::InvoiceService' && symbol.exported === 1));
+    assert.ok(
+      symbols.some((symbol) => symbol.stable_key === 'src/invoice.service.ts::InvoiceService' && symbol.exported === 1),
+    );
 
     const edges = db
       .prepare(
@@ -52,12 +54,15 @@ test('indexes TypeScript symbols, imports, inheritance, and calls', () => {
     );
     assert.ok(
       edges.some(
-        (edge) => edge.kind === 'implements' && edge.source.endsWith('InvoiceService') && edge.target.endsWith('Approver'),
+        (edge) =>
+          edge.kind === 'implements' && edge.source.endsWith('InvoiceService') && edge.target.endsWith('Approver'),
       ),
     );
     assert.ok(edges.some((edge) => edge.kind === 'imports' && edge.target.endsWith('PaymentService')));
 
-    const ftsResults = db.prepare('SELECT stable_key FROM symbol_search WHERE symbol_search MATCH ?').all('capture') as Array<{
+    const ftsResults = db
+      .prepare('SELECT stable_key FROM symbol_search WHERE symbol_search MATCH ?')
+      .all('capture') as Array<{
       stable_key: string;
     }>;
     assert.ok(ftsResults.some((row) => row.stable_key === 'src/payment.service.ts::PaymentService.capture'));
@@ -93,20 +98,27 @@ test('reindex removes deleted files, their symbols, and dependent relationships'
     const db = openDatabase(join(databaseDirectory, 'index.db'));
     indexRepository(db, detectRepository(repositoryRoot));
     const deletedSymbolIds = (
-      db.prepare('SELECT id FROM symbols WHERE stable_key LIKE ?').all('src/payment.service.ts::%') as Array<{ id: string }>
+      db.prepare('SELECT id FROM symbols WHERE stable_key LIKE ?').all('src/payment.service.ts::%') as Array<{
+        id: string;
+      }>
     ).map((row) => row.id);
 
     rmSync(join(repositoryRoot, 'src/payment.service.ts'));
     const result = indexRepository(db, detectRepository(repositoryRoot));
 
     assert.equal(result.files, 3);
-    assert.equal(db.prepare('SELECT COUNT(*) AS count FROM files WHERE repo_path = ?').get('src/payment.service.ts')?.count, 0);
     assert.equal(
-      db.prepare('SELECT COUNT(*) AS count FROM symbols WHERE stable_key LIKE ?').get('src/payment.service.ts::%')?.count,
+      db.prepare('SELECT COUNT(*) AS count FROM files WHERE repo_path = ?').get('src/payment.service.ts')?.count,
       0,
     );
     assert.equal(
-      db.prepare('SELECT COUNT(*) AS count FROM symbol_search WHERE repo_path = ?').get('src/payment.service.ts')?.count,
+      db.prepare('SELECT COUNT(*) AS count FROM symbols WHERE stable_key LIKE ?').get('src/payment.service.ts::%')
+        ?.count,
+      0,
+    );
+    assert.equal(
+      db.prepare('SELECT COUNT(*) AS count FROM symbol_search WHERE repo_path = ?').get('src/payment.service.ts')
+        ?.count,
       0,
     );
     assert.equal(
@@ -118,8 +130,9 @@ test('reindex removes deleted files, their symbols, and dependent relationships'
       0,
     );
     assert.equal(
-      db.prepare('SELECT COUNT(*) AS count FROM symbols WHERE stable_key = ?').get('src/invoice.service.ts::InvoiceService')
-        ?.count,
+      db
+        .prepare('SELECT COUNT(*) AS count FROM symbols WHERE stable_key = ?')
+        .get('src/invoice.service.ts::InvoiceService')?.count,
       1,
     );
 
@@ -150,7 +163,9 @@ test('uses tsconfig path aliases for imports, inheritance, and calls', () => {
       )
       .all() as Array<{ kind: string; source: string; target: string }>;
     assert.ok(
-      edges.some((edge) => edge.kind === 'imports' && edge.source.endsWith('::<module>') && edge.target.endsWith('BaseService')),
+      edges.some(
+        (edge) => edge.kind === 'imports' && edge.source.endsWith('::<module>') && edge.target.endsWith('BaseService'),
+      ),
     );
     assert.ok(
       !edges.some(
@@ -158,12 +173,16 @@ test('uses tsconfig path aliases for imports, inheritance, and calls', () => {
       ),
     );
     assert.ok(
-      edges.some((edge) => edge.kind === 'extends' && edge.source.endsWith('AuthService') && edge.target.endsWith('BaseService')),
+      edges.some(
+        (edge) => edge.kind === 'extends' && edge.source.endsWith('AuthService') && edge.target.endsWith('BaseService'),
+      ),
     );
     assert.ok(
       edges.some(
         (edge) =>
-          edge.kind === 'calls' && edge.source.endsWith('AuthService.login') && edge.target.endsWith('PaymentService.capture'),
+          edge.kind === 'calls' &&
+          edge.source.endsWith('AuthService.login') &&
+          edge.target.endsWith('PaymentService.capture'),
       ),
     );
     db.close();
@@ -212,7 +231,10 @@ test('stable keys survive line shifts and distinguish same names in different fi
     const before = stableKeys(db);
     assert.ok(before.includes('src/one/token.ts::generateToken'));
     assert.ok(before.includes('src/two/token.ts::generateToken'));
-    assert.notEqual(before.indexOf('src/one/token.ts::generateToken'), before.indexOf('src/two/token.ts::generateToken'));
+    assert.notEqual(
+      before.indexOf('src/one/token.ts::generateToken'),
+      before.indexOf('src/two/token.ts::generateToken'),
+    );
 
     const paymentPath = join(repositoryRoot, 'src/modules/payment.service.ts');
     writeFileSync(

@@ -17,7 +17,9 @@ const cli = fileURLToPath(new URL('../apps/cli/main.js', import.meta.url));
 const timeout = <T>(operation: Promise<T>, milliseconds = 5000): Promise<T> =>
   Promise.race([
     operation,
-    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`MCP test exceeded ${milliseconds}ms`)), milliseconds)),
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error(`MCP test exceeded ${milliseconds}ms`)), milliseconds),
+    ),
   ]);
 test('real lean-context mcp command serves all tools and terminates cleanly', async () => {
   const root = createFixtureRepository();
@@ -55,14 +57,22 @@ test('real lean-context mcp command serves all tools and terminates cleanly', as
       (await timeout(client.callTool({ name: 'context_source', arguments: { target, max_tokens: 2 } }))).isError,
       true,
     );
-    assert.equal((await timeout(client.callTool({ name: 'context_source', arguments: { target: 'missing' } }))).isError, true);
+    assert.equal(
+      (await timeout(client.callTool({ name: 'context_source', arguments: { target: 'missing' } }))).isError,
+      true,
+    );
     assert.equal((await timeout(client.callTool({ name: 'context_search', arguments: {} }))).isError, true);
     assert.equal(
-      (await timeout(client.callTool({ name: 'context_search', arguments: { query: 'capture', scope: '   ' } }))).isError,
+      (await timeout(client.callTool({ name: 'context_search', arguments: { query: 'capture', scope: '   ' } })))
+        .isError,
       true,
     );
     assert.notEqual(
-      (await timeout(client.callTool({ name: 'context_search', arguments: { query: 'capture', scope: 'src/payment' } }))).isError,
+      (
+        await timeout(
+          client.callTool({ name: 'context_search', arguments: { query: 'capture', scope: 'src/payment' } }),
+        )
+      ).isError,
       true,
     );
     assert.notEqual((await timeout(client.callTool({ name: 'context_overview', arguments: {} }))).isError, true);

@@ -118,7 +118,9 @@ function assertUniqueStableKeys(
         signature: symbol.signature,
         lines: `${symbol.startLine}-${symbol.endLine}`,
       }));
-      throw new Error(`Duplicate extracted stable key in ${filePath}: ${stableKey}\n${JSON.stringify(metadata, null, 2)}`);
+      throw new Error(
+        `Duplicate extracted stable key in ${filePath}: ${stableKey}\n${JSON.stringify(metadata, null, 2)}`,
+      );
     }
   }
 }
@@ -133,12 +135,8 @@ function upsertRepository(db: DatabaseSync, repository: RepositoryInfo): string 
     return existing.id;
   }
   const id = randomUUID();
-  db.prepare(`INSERT INTO repositories(id, identity_key, canonical_path, git_dir, head_sha) VALUES (?, ?, ?, ?, ?)`).run(
-    id,
-    repository.identityKey,
-    repository.rootPath,
-    repository.gitDir,
-    repository.headSha,
-  );
+  db.prepare(
+    `INSERT INTO repositories(id, identity_key, canonical_path, git_dir, head_sha) VALUES (?, ?, ?, ?, ?)`,
+  ).run(id, repository.identityKey, repository.rootPath, repository.gitDir, repository.headSha);
   return id;
 }

@@ -48,7 +48,9 @@ export class InvoiceController { constructor(private readonly invoices: InvoiceS
   );
   execFileSync('git', ['init', '-q'], { cwd: root });
   execFileSync('git', ['add', '.'], { cwd: root });
-  execFileSync('git', ['-c', 'user.email=test@example.com', '-c', 'user.name=Test', 'commit', '-qm', 'fixture'], { cwd: root });
+  execFileSync('git', ['-c', 'user.email=test@example.com', '-c', 'user.name=Test', 'commit', '-qm', 'fixture'], {
+    cwd: root,
+  });
   return root;
 }
 
@@ -123,7 +125,9 @@ export function createScopedVariableFixtureRepository(): string {
   );
   execFileSync('git', ['init', '-q'], { cwd: root });
   execFileSync('git', ['add', '.'], { cwd: root });
-  execFileSync('git', ['-c', 'user.email=test@example.com', '-c', 'user.name=Test', 'commit', '-qm', 'scopes'], { cwd: root });
+  execFileSync('git', ['-c', 'user.email=test@example.com', '-c', 'user.name=Test', 'commit', '-qm', 'scopes'], {
+    cwd: root,
+  });
   return root;
 }
 
@@ -173,6 +177,8 @@ void dependency0; void dependency1; void dependency2; void dependency3; void dep
   );
   execFileSync('git', ['init', '-q'], { cwd: root });
   execFileSync('git', ['add', '.'], { cwd: root });
-  execFileSync('git', ['-c', 'user.email=test@example.com', '-c', 'user.name=Test', 'commit', '-qm', 'pipeline'], { cwd: root });
+  execFileSync('git', ['-c', 'user.email=test@example.com', '-c', 'user.name=Test', 'commit', '-qm', 'pipeline'], {
+    cwd: root,
+  });
   return root;
 }

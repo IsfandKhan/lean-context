@@ -6,7 +6,14 @@ import { indexRepository } from '../indexer/index-repository.js';
 import { RetrievalService } from '../retrieval/service.js';
 import { openDatabase } from '../storage/database.js';
 
-type Case = { id: string; fixture: string; category: string; query: string; required: string[]; alternatives: string[] };
+type Case = {
+  id: string;
+  fixture: string;
+  category: string;
+  query: string;
+  required: string[];
+  alternatives: string[];
+};
 const root = process.cwd();
 const dataset = JSON.parse(readFileSync(join(root, 'benchmarks/retrieval-v1.json'), 'utf8')) as {
   version: string;

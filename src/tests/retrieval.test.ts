@@ -23,7 +23,12 @@ test('retrieval searches, expands shallowly, and slices exact symbol source', ()
     const result = indexRepository(db, detectRepository(root));
     const repo = db
       .prepare('SELECT id, canonical_path, identity_key, head_sha FROM repositories WHERE id=?')
-      .get(result.repositoryId) as { id: string; canonical_path: string; identity_key: string; head_sha: string | null };
+      .get(result.repositoryId) as {
+      id: string;
+      canonical_path: string;
+      identity_key: string;
+      head_sha: string | null;
+    };
     const service = new RetrievalService(db, repo);
     const search = service.search('capture') as { results: Array<{ target: string }> };
     const target = 'src/payment.service.ts::PaymentService.capture';
@@ -31,12 +36,16 @@ test('retrieval searches, expands shallowly, and slices exact symbol source', ()
     const approvalSearch = service.search('approve') as {
       results: Array<{ target: string; relationship_counts: { incoming: number; outgoing: number } }>;
     };
-    const approval = approvalSearch.results.find((item) => item.target === 'src/invoice.service.ts::InvoiceService.approve');
+    const approval = approvalSearch.results.find(
+      (item) => item.target === 'src/invoice.service.ts::InvoiceService.approve',
+    );
     assert.ok(approval);
     assert.ok(approval.relationship_counts.incoming > 0);
     assert.ok(approval.relationship_counts.outgoing > 0);
     const detail = service.get(target) as { relationships: Array<{ kind: string; target: string }> };
-    assert.ok(detail.relationships.some((edge) => edge.kind === 'calls' && edge.target.endsWith('InvoiceService.approve')));
+    assert.ok(
+      detail.relationships.some((edge) => edge.kind === 'calls' && edge.target.endsWith('InvoiceService.approve')),
+    );
     const source = service.source(target, 2) as { source: string; next_cursor?: string };
     assert.ok(source.source.length <= 8);
     assert.ok(source.next_cursor);
@@ -92,7 +101,12 @@ test('context_get returns bounded deterministic pipeline context', () => {
     const result = indexRepository(db, detectRepository(root));
     const repo = db
       .prepare('SELECT id, canonical_path, identity_key, head_sha FROM repositories WHERE id=?')
-      .get(result.repositoryId) as { id: string; canonical_path: string; identity_key: string; head_sha: string | null };
+      .get(result.repositoryId) as {
+      id: string;
+      canonical_path: string;
+      identity_key: string;
+      head_sha: string | null;
+    };
     const service = new RetrievalService(db, repo);
     const target = 'src/pipeline.ts::extractProject';
     const first = service.get(target) as {
@@ -105,7 +119,13 @@ test('context_get returns bounded deterministic pipeline context', () => {
     const second = service.get(target) as typeof first;
     assert.deepEqual(second.structural_context, first.structural_context);
     assert.deepEqual(first.structural_context.upstream, [
-      { target: 'src/pipeline.ts::runPipeline', name: 'runPipeline', kind: 'function', path: 'src/pipeline.ts', depth: 1 },
+      {
+        target: 'src/pipeline.ts::runPipeline',
+        name: 'runPipeline',
+        kind: 'function',
+        path: 'src/pipeline.ts',
+        depth: 1,
+      },
     ]);
     assert.deepEqual(first.structural_context.downstream, [
       {
@@ -115,7 +135,13 @@ test('context_get returns bounded deterministic pipeline context', () => {
         path: 'src/pipeline.ts',
         depth: 1,
       },
-      { target: 'src/pipeline.ts::persistResults', name: 'persistResults', kind: 'function', path: 'src/pipeline.ts', depth: 2 },
+      {
+        target: 'src/pipeline.ts::persistResults',
+        name: 'persistResults',
+        kind: 'function',
+        path: 'src/pipeline.ts',
+        depth: 2,
+      },
     ]);
     const allTargets = [
       ...first.structural_context.upstream,
@@ -131,7 +157,9 @@ test('context_get returns bounded deterministic pipeline context', () => {
       relationships: Array<{ kind: string; target: string }>;
       structural_context: { related: Array<{ target: string; relationship: string; direction: string }> };
     };
-    assert.ok(module.relationships.some((edge) => edge.kind === 'imports' && edge.target === 'src/dependency.ts::dependency0'));
+    assert.ok(
+      module.relationships.some((edge) => edge.kind === 'imports' && edge.target === 'src/dependency.ts::dependency0'),
+    );
     assert.equal(module.structural_context.related.length, 4);
     assert.deepEqual(
       module.structural_context.related.map((neighbor) => neighbor.target),

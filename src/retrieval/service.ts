@@ -53,7 +53,12 @@ export class RetrievalService {
   close(): void {
     this.db.close();
   }
-  recordReceipt(tool: string, target: string | undefined, deliveredTokens: number, sourceEquivalentTokens?: number): void {
+  recordReceipt(
+    tool: string,
+    target: string | undefined,
+    deliveredTokens: number,
+    sourceEquivalentTokens?: number,
+  ): void {
     this.db
       .prepare(
         'INSERT INTO context_receipts(id,repository_id,tool_name,target,delivered_tokens,source_equivalent_tokens) VALUES (lower(hex(randomblob(16))),?,?,?,?,?)',
@@ -120,7 +125,11 @@ export class RetrievalService {
         signature: row.signature.slice(0, 180),
         description: row.summary,
         reason:
-          row.name === query ? 'exact symbol match' : row.stable_key.includes(query) ? 'qualified/path match' : 'lexical match',
+          row.name === query
+            ? 'exact symbol match'
+            : row.stable_key.includes(query)
+              ? 'qualified/path match'
+              : 'lexical match',
         relationship_counts: this.relationshipCounts(row.stable_key),
       })),
     };
@@ -196,11 +205,18 @@ export class RetrievalService {
     related: RelatedNeighbor[];
   } {
     const upstream = this.callNeighborhood(symbolId, 'incoming');
-    const downstream = this.callNeighborhood(symbolId, 'outgoing', new Set(upstream.map((neighbor) => neighbor.target)));
+    const downstream = this.callNeighborhood(
+      symbolId,
+      'outgoing',
+      new Set(upstream.map((neighbor) => neighbor.target)),
+    );
     return {
       upstream,
       downstream,
-      related: this.relatedNeighbors(symbolId, new Set([...upstream, ...downstream].map((neighbor) => neighbor.target))),
+      related: this.relatedNeighbors(
+        symbolId,
+        new Set([...upstream, ...downstream].map((neighbor) => neighbor.target)),
+      ),
     };
   }
   private callNeighborhood(
@@ -228,7 +244,13 @@ export class RetrievalService {
       for (const row of rows) {
         if (visited.has(row.id) || excluded.has(row.target)) continue;
         visited.add(row.id);
-        const neighbor = { target: row.target, name: row.name, kind: row.kind, path: row.path, depth: current.depth + 1 };
+        const neighbor = {
+          target: row.target,
+          name: row.name,
+          kind: row.kind,
+          path: row.path,
+          depth: current.depth + 1,
+        };
         neighbors.push(neighbor);
         if (neighbor.depth < LIMITS.structuralDepth) queue.push({ id: row.id, depth: neighbor.depth });
         if (neighbors.length === LIMITS.structuralNeighbors) break;
@@ -250,9 +272,18 @@ export class RetrievalService {
       LIMIT ?
     `,
       )
-      .all(symbolId, symbolId, this.repo.id, symbolId, symbolId, LIMITS.relatedNeighbors + excluded.size) as RelatedNeighbor[];
+      .all(
+        symbolId,
+        symbolId,
+        this.repo.id,
+        symbolId,
+        symbolId,
+        LIMITS.relatedNeighbors + excluded.size,
+      ) as RelatedNeighbor[];
     const seen = new Set(excluded);
-    return rows.filter((row) => !seen.has(row.target) && (seen.add(row.target), true)).slice(0, LIMITS.relatedNeighbors);
+    return rows
+      .filter((row) => !seen.has(row.target) && (seen.add(row.target), true))
+      .slice(0, LIMITS.relatedNeighbors);
   }
 }
 export function tokens(text: string): number {

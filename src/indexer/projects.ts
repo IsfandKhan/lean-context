@@ -19,7 +19,10 @@ const IGNORED_DIRECTORIES = new Set(['.git', 'node_modules', 'dist', 'build', 'c
  * file. `getParsedCommandLineOfConfigFile` deliberately delegates `extends`,
  * `baseUrl`, `paths`, JSX, and module resolution semantics to TypeScript.
  */
-export function discoverTypeScriptProjects(rootPath: string, sourcePaths = discoverSourceFiles(rootPath)): TypeScriptProject[] {
+export function discoverTypeScriptProjects(
+  rootPath: string,
+  sourcePaths = discoverSourceFiles(rootPath),
+): TypeScriptProject[] {
   const parsed = discoverConfigPaths(rootPath)
     .map((configPath) => ({ configPath, parsed: ts.getParsedCommandLineOfConfigFile(configPath, {}, configHost) }))
     .filter((entry): entry is { configPath: string; parsed: ts.ParsedCommandLine } => Boolean(entry.parsed));

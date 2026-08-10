@@ -42,7 +42,9 @@ try {
 function runConnection(client: string | undefined, disconnect: boolean, path?: string): void {
   if (client !== 'claude' && client !== 'codex') throw new Error('Choose client: claude or codex.');
   const repository = detectRepository(path);
-  const changed = disconnect ? disconnectClient(client, repository.rootPath) : connectClient(client, repository.rootPath);
+  const changed = disconnect
+    ? disconnectClient(client, repository.rootPath)
+    : connectClient(client, repository.rootPath);
   console.log(
     changed.length
       ? `${disconnect ? 'Updated' : 'Connected'} ${client}:\n${changed.join('\n')}`
@@ -79,7 +81,8 @@ function runStatus(path?: string): void {
     `,
       )
       .get(repository.identityKey) as
-      { head_sha: string | null; updated_at: string; files: number; symbols: number; relationships: number } | undefined;
+      | { head_sha: string | null; updated_at: string; files: number; symbols: number; relationships: number }
+      | undefined;
     if (!row) throw new Error('Repository is not indexed. Run lean-context init first.');
     console.log(`Repository: ${repository.rootPath}`);
     console.log(`HEAD: ${row.head_sha ?? 'unborn'}`);
