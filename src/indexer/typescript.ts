@@ -21,7 +21,10 @@ export function extractTypeScriptProject(rootPath: string, sourcePaths: string[]
     const projectSymbols = new Map<ts.Symbol, SymbolRecord>();
     for (const sourcePath of project.sourcePaths) {
       const sourceFile = program.getSourceFile(sourcePath);
-      if (sourceFile) visitDeclarations(sourceFile, sourcePath, rootPath, projectRecords, projectSymbols, checker);
+      if (sourceFile) {
+        projectRecords.push(moduleRecord(sourceFile, sourcePath, rootPath));
+        visitDeclarations(sourceFile, sourcePath, rootPath, projectRecords, projectSymbols, checker);
+      }
     }
     assignStableKeys(projectRecords, rootPath);
     records.push(...projectRecords);
@@ -50,6 +53,23 @@ export function extractTypeScriptProject(rootPath: string, sourcePaths: string[]
     if (fullPath) byFile.get(fullPath)?.relationships.push(relationship);
   }
   return [...byFile.values()];
+}
+
+function moduleRecord(sourceFile: ts.SourceFile, sourcePath: string, rootPath: string): SymbolRecord {
+  const lineCount = sourceFile.getLineAndCharacterOfPosition(sourceFile.getEnd()).line + 1;
+  const repoPath = repositoryPath(rootPath, sourcePath);
+  return {
+    filePath: sourcePath,
+    declaration: sourceFile,
+    stableKey: `${repoPath}::<module>`,
+    name: "<module>",
+    kind: "module",
+    startLine: 1,
+    endLine: lineCount,
+    signature: repoPath,
+    summary: `module ${repoPath}`,
+    exported: false
+  };
 }
 
 function visitDeclarations(
@@ -141,7 +161,7 @@ function extractRelationships(
 
   for (const sourceFile of program.getSourceFiles()) {
     if (sourceFile.isDeclarationFile) continue;
-    const sourceRecords = records.filter((record) => record.filePath === sourceFile.fileName);
+    const module = records.find((record) => record.filePath === sourceFile.fileName && record.kind === "module");
     const ownerAt = (node: ts.Node): SymbolRecord | undefined => {
       let current: ts.Node | undefined = node;
       while (current) {
@@ -168,7 +188,7 @@ function extractRelationships(
 
     for (const importDeclaration of sourceFile.statements.filter(ts.isImportDeclaration)) {
       const targets = importedSymbols(importDeclaration, checker);
-      for (const sourceRecord of sourceRecords) for (const target of targets) add(sourceRecord, target, "imports", 0.9);
+      for (const target of targets) add(module, target, "imports", 0.9);
     }
   }
   return result;

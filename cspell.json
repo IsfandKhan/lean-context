@@ -1,0 +1,26 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": [
+    "alat",
+    "Hubungkan",
+    "idempotently",
+    "leancontext",
+    "melalui",
+    "Ollama",
+    "overfitting",
+    "Qwen"
+  ],
+  "ignorePaths": [
+    "node_modules/**",
+    "dist/**",
+    "build/**",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "*.min.js",
+    "*.svg",
+    "ur.json",
+    "docs/*",
+    "seed.ts"
+  ]
+}

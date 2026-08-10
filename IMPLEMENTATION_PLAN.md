@@ -99,7 +99,7 @@ For each supported source file, extract:
 - path, language, content hash, and approximate token count;
 - functions, classes, methods, interfaces, types, exports, and source ranges;
 - imports and exports;
-- resolved relationships where the compiler can establish them reliably: imports, exports, extends, implements, and calls when practical.
+- resolved relationships where the compiler can establish them reliably: imports, extends, implements, and calls when practical. Export status is stored on the symbol itself in Phase A; export graph edges are deferred.
 
 Generate compact structural summaries deterministically, for example a class name, constructor dependencies, exported methods, and signature information. Do not make natural-language claims that require semantic interpretation.
 

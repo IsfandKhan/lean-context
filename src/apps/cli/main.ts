@@ -3,6 +3,7 @@ import { databasePath } from "../../config.js";
 import { detectRepository } from "../../git/repository.js";
 import { indexRepository } from "../../indexer/index-repository.js";
 import { openDatabase } from "../../storage/database.js";
+import { connectClient, disconnectClient } from "../../integrations/connect.js";
 
 const [command, ...args] = process.argv.slice(2);
 
@@ -14,6 +15,15 @@ try {
       break;
     case "status":
       runStatus(args[0]);
+      break;
+    case "mcp":
+      await import("../mcp/main.js");
+      break;
+    case "connect":
+      runConnection(args[0], false, args[1]);
+      break;
+    case "disconnect":
+      runConnection(args[0], true, args[1]);
       break;
     case "help":
     case "--help":
@@ -27,6 +37,13 @@ try {
 } catch (error) {
   console.error(`Lean Context: ${(error as Error).message}`);
   process.exitCode = 1;
+}
+
+function runConnection(client: string | undefined, disconnect: boolean, path?: string): void {
+  if (client !== "claude" && client !== "codex") throw new Error("Choose client: claude or codex.");
+  const repository = detectRepository(path);
+  const changed = disconnect ? disconnectClient(client, repository.rootPath) : connectClient(client, repository.rootPath);
+  console.log(changed.length ? `${disconnect ? "Updated" : "Connected"} ${client}:\n${changed.join("\n")}` : `No Lean Context ${client} configuration found to change.`);
 }
 
 function runIndex(path?: string): void {

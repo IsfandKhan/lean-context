@@ -71,7 +71,8 @@ test("uses tsconfig path aliases for imports, inheritance, and calls", () => {
       JOIN symbols source ON source.id = r.from_symbol_id
       JOIN symbols target ON target.id = r.to_symbol_id
     `).all() as Array<{ kind: string; source: string; target: string }>;
-    assert.ok(edges.some((edge) => edge.kind === "imports" && edge.source.endsWith("AuthService") && edge.target.endsWith("BaseService")));
+    assert.ok(edges.some((edge) => edge.kind === "imports" && edge.source.endsWith("::<module>") && edge.target.endsWith("BaseService")));
+    assert.ok(!edges.some((edge) => edge.kind === "imports" && edge.source.endsWith("AuthService") && edge.target.endsWith("BaseService")));
     assert.ok(edges.some((edge) => edge.kind === "extends" && edge.source.endsWith("AuthService") && edge.target.endsWith("BaseService")));
     assert.ok(edges.some((edge) => edge.kind === "calls" && edge.source.endsWith("AuthService.login") && edge.target.endsWith("PaymentService.capture")));
     db.close();

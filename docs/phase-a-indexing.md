@@ -31,7 +31,7 @@ TypeScript overload declarations sharing one compiler symbol are collapsed to on
 
 All current graph edges are **symbol → symbol**. There are no file nodes or guessed file-to-file edges in the relationship table.
 
-- `imports`: every indexed symbol declared in a file points to each resolvable project-local symbol imported by that file. This is a file-level import fact projected onto its contained symbols so Phase B can traverse from a selected symbol without a separate file node.
+- `imports`: the deterministic synthetic module symbol `<repo-path>::<module>` points to each resolvable project-local symbol imported by that file. Real symbols in the file do **not** inherit those edges merely because they share a file; this avoids false graph neighbors.
 - `extends`: a class symbol points to its resolved base-class symbol.
 - `implements`: a class symbol points to its resolved interface symbol.
 - `calls`: the nearest containing indexed symbol points to the resolved called symbol.

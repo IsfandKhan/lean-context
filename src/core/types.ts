@@ -1,6 +1,7 @@
 export type Language = "typescript" | "javascript";
 
 export type SymbolKind =
+  | "module"
   | "class"
   | "function"
   | "method"
