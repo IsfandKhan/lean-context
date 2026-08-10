@@ -14,15 +14,22 @@
     "test": "pnpm build && node --test dist/tests/*.test.js",
     "lint": "tsc -p tsconfig.json --noEmit",
     "start": "node dist/apps/cli/main.js",
-    "benchmark": "pnpm build && node dist/experiments/run-benchmark.js"
+    "benchmark": "pnpm build && node dist/experiments/run-benchmark.js",
+    "prepare": "husky install"
   },
   "devDependencies": {
     "@trivago/prettier-plugin-sort-imports": "^6.0.2",
     "@types/node": "^24.0.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.3.0",
+    "prettier": "^3.9.6",
     "typescript": "^5.9.0"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",
     "zod": "^4.4.3"
+  },
+  "lint-staged": {
+    "*.{ts,js,css,md}": "prettier --write"
   }
 }
